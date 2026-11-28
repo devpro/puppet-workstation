@@ -19,11 +19,11 @@ permissions:
 jobs:
   markup-lint:
     name: Markup
-    uses: devpro/github-workflow-parts/.github/workflows/reusable-markup-lint.yml@24804be8a6b52aa1900ba3c8a9ec1755e6646154
+    uses: devpro/github-workflow-parts/.github/workflows/reusable-markup-lint.yml@b3b67fe594e58ea1a40df3c5b2f79189e1bb795b
 
   quality:
     name: Quality
-    uses: devpro/github-workflow-parts/.github/workflows/reusable-puppet-quality.yml@24804be8a6b52aa1900ba3c8a9ec1755e6646154
+    uses: devpro/github-workflow-parts/.github/workflows/reusable-puppet-quality.yml@b3b67fe594e58ea1a40df3c5b2f79189e1bb795b
     with:
       acceptance-enabled: true
-      workflow-parts-version: 24804be8a6b52aa1900ba3c8a9ec1755e6646154
+      workflow-parts-version: b3b67fe594e58ea1a40df3c5b2f79189e1bb795b
