@@ -25,7 +25,7 @@ Applies to Markdown, code comments, commit messages and prose in scripts.
 - **Natural, simple English, in the style of ASD-STE100.**
   Short sentences in the active voice, with common words.
   Applies also to input descriptions and to messages.
-- **A comment starts with a verb and lower case, without a dot at the end if a single sentence.**
+- **A code comment starts with a verb and lower case, without a dot at the end if a single sentence.**
   "sets X for Y", "uses X, because Y", "does X, so that Y".
   Not "Read by X as Y, the Z being W".
 - **One thought per line.**
