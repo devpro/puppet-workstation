@@ -1,0 +1,3 @@
+---
+workstation::role: workstation::role::base
+workstation::profile::base::bin_dir: "%{facts.user_home}/.local/bin"

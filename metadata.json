@@ -1,0 +1,21 @@
+{
+  "name": "devpro-workstation",
+  "version": "0.1.0",
+  "author": "devpro",
+  "summary": "Installs and upgrades the tools of a workstation, with roles and profiles",
+  "license": "MIT",
+  "source": "https://github.com/devpro/puppet-workstation",
+  "dependencies": [],
+  "operatingsystem_support": [
+    {
+      "operatingsystem": "Ubuntu",
+      "operatingsystemrelease": ["24.04"]
+    }
+  ],
+  "requirements": [
+    {
+      "name": "openvox",
+      "version_requirement": ">= 8.0.0 < 9.0.0"
+    }
+  ]
+}

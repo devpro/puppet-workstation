@@ -1,0 +1,40 @@
+version: '3'
+
+# Each workflow of CONTRIBUTING.md as one command, `task` alone lists them.
+
+env:
+  # Keeps the gems in a hidden folder of the repository, because puppet-lint, puppet-syntax and RuboCop do not check a hidden folder.
+  BUNDLE_PATH: .vendor/bundle
+
+tasks:
+
+  default:
+    cmds:
+      - task --list
+
+  install:
+    desc: Install the gems of Gemfile.lock, which Bundler verifies with their checksums
+    cmds:
+      - bundle install
+
+  lint:
+    desc: Run puppet-lint and RuboCop
+    cmds:
+      - bundle exec rake lint rubocop
+
+  test:
+    desc: Run the rspec-puppet tests
+    cmds:
+      - bundle exec rake spec
+
+  check:
+    desc: Run the checks of the CI, except the acceptance test
+    cmds:
+      - bundle exec rake check validate lint rubocop spec
+
+  noop:
+    desc: Show what Puppet changes on this machine with the examples, without a change
+    cmds:
+      - bundle exec rake fixtures:prep
+      - defer: bundle exec rake fixtures:clean
+      - bundle exec puppet apply --noop --modulepath spec/fixtures/modules examples/init.pp
