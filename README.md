@@ -1,2 +1,3 @@
 # puppet-workstation
-Puppet module to manage a workstation
+
+Puppet module to manage a workstation.

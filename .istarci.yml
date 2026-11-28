@@ -1,0 +1,9 @@
+runner:
+  sonarqube:
+    gate: true
+    profile: Sonar way comprehensive
+    projects:
+      - puppet-workstation
+
+vars:
+  SONAR_ORGANIZATION: ""
