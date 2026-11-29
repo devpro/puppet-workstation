@@ -32,6 +32,18 @@ tasks:
     cmds:
       - bundle exec rake check validate lint rubocop spec
 
+  acceptance:
+    desc: Run the acceptance tests of spec/acceptance with Beaker, in a Docker container of Ubuntu 24.04
+    env:
+      BEAKER_SETFILE: ubuntu2404-64
+    cmds:
+      - bundle exec rake beaker
+
+  reference:
+    desc: Generate REFERENCE.md from the comments of the code, which rake validate checks
+    cmds:
+      - bundle exec rake strings:generate:reference
+
   noop:
     desc: Show what Puppet changes on this machine with the examples, without a change
     cmds:

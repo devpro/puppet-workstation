@@ -36,8 +36,8 @@ jobs:
     secrets:
       sonar-token: ${{ secrets.SONAR_TOKEN }}
 
-  signed-release:
-    name: Signed release
+  acceptance:
+    name: Acceptance
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -58,10 +58,9 @@ jobs:
         uses: ./workflow-parts/actions/bundler/setup
         with:
           working-directory: source
-      # runs each failure case through expect_failure.sh, so that a passing job has no failed step and no error annotation
-      - name: Check the failure cases
+      # runs spec/acceptance with Beaker, in a container of each system, as a user without root access
+      - name: Run the acceptance tests
         working-directory: source
-        run: test/check_failures.sh "${GITHUB_WORKSPACE}/workflow-parts/test/expect_failure.sh"
-      - name: Check a change of version
-        working-directory: source
-        run: test/check_versions.sh
+        env:
+          BEAKER_SETFILE: ubuntu2404-64
+        run: bundle exec rake beaker

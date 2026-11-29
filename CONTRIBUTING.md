@@ -15,19 +15,21 @@ task noop
 `task check` runs the checks of the CI.
 The CI also applies `examples/init.pp` two times, and the second run must change nothing.
 
-## Test a failure case
+## Tests
 
-A failure case is a manifest of `test/failures`, which `test/check_failures.sh` applies with `test/expect_failure.sh` of [github-workflow-parts](https://github.com/devpro/github-workflow-parts).
-A case passes only when the run fails with its expected line, and leaves `~/.local/bin/trivy` and `~/.local/bin/cosign` as they were.
-`test/check_versions.sh` changes the version of trivy in the data of a machine, and back, one run each.
-Both scripts change the tools of the user that runs them, as the CI does:
+Folder                           | Tests                                                                       | Task
+---------------------------------|-----------------------------------------------------------------------------|------------------
+`spec`, except `spec/acceptance` | The catalogs on Ubuntu and Windows with rspec-puppet, the facts, the types  | `task test`
+`spec/acceptance`                | Real runs as a user without root access, with Beaker, in a Docker container | `task acceptance`
+`examples`                       | Two runs of each example, the second with no change                         | The CI
 
-```bash
-test/check_failures.sh <github-workflow-parts>/test/expect_failure.sh
-test/check_versions.sh
-```
+The acceptance tests apply the role two times, and change the version of trivy in the data of a machine and back.
+They check that each failure stops the chain with its message, and keeps the binaries.
+The failures are a wrong sha256 of cosign, an archive that its signature does not sign, another identity, another OIDC issuer, and a download that fails.
 
-## Test on Windows
+`task acceptance` must not run on WSL for now: the container of Beaker is privileged, and its systemd replaces the entries of `/proc/sys/fs/binfmt_misc`, which removes the WSL interop.
+The acceptance tests run on GitHub, and IstarCI skips them.
 
-`scripts/run_on_windows.sh --check` runs the tests and the example with the Ruby of Windows, from WSL.
-`scripts/run_on_windows.sh --remove` deletes its copy of the working tree.
+## Reference
+
+`REFERENCE.md` comes from the comments of the code, with `task reference`, and `task check` fails when it is not up to date.

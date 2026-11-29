@@ -1,12 +1,16 @@
 runner:
   images:
     quality: ghcr.io/devpro/ubuntu-ruby:latest
-    signed-release: ghcr.io/devpro/ubuntu-ruby:latest
   sonarqube:
     gate: true
     profile: Sonar way comprehensive
     projects:
       - puppet-workstation
+
+workflow:
+  # leaves the acceptance tests to GitHub, because the privileged container of Beaker resets /proc/sys/fs/binfmt_misc of the machine, and with it the WSL interop
+  skipJobs:
+    - acceptance
 
 vars:
   SONAR_ORGANIZATION: ""

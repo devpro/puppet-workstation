@@ -1,6 +1,7 @@
 # puppet-workstation
 
-Puppet module to manage a workstation, on Ubuntu and Windows.
+Puppet module to manage a workstation, on Ubuntu.
+The code and the unit tests cover Windows, and a run on Windows is not checked yet.
 
 ## Design
 
@@ -9,7 +10,7 @@ A role includes profiles, and a profile installs tools.
 Puppet runs as the user, and installs the tools in the home of the user, without root access.
 
 Level   | Name                             | Content
---------|----------------------------------|----------------------------------------------------------------------------
+--------|----------------------------------|-----------------------------------------------------------------------------
 Class   | `workstation`                    | Includes the role of `workstation::role`
 Role    | `workstation::role::base`        | Includes the base and security profiles
 Profile | `workstation::profile::base`     | Creates `~/.local/bin` and `~/.cache/workstation`

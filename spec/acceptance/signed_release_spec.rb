@@ -1,0 +1,171 @@
+# frozen_string_literal: true
+
+require 'spec_helper_acceptance'
+
+describe 'workstation::signed_release' do
+  bin_dir = WorkstationAcceptance::BIN_DIR
+  home = WorkstationAcceptance::HOME
+  # gives the files of the cache and of the failure cases, from the first run of the role
+  release = "#{home}/.cache/workstation/trivy/0.76.2"
+  files = "#{home}/files"
+  archive = 'trivy_0.76.2_Linux-64bit.tar.gz'
+
+  context 'with the role of the data' do
+    apt_trivy = nil
+
+    before(:all) { apt_trivy = sha256_of('/usr/bin/trivy') }
+
+    it 'applies as the user with no errors' do
+      apply_as_user('include workstation')
+    end
+
+    it 'applies a second time without changes' do
+      apply_as_user('include workstation', catch_changes: true)
+    end
+
+    it 'installs trivy at the version of the data' do
+      expect(on_user("#{bin_dir}/trivy --version").stdout).to match(%r{^Version: 0\.76\.2$})
+    end
+
+    it 'installs cosign at the version of the data' do
+      expect(on_user("#{bin_dir}/cosign version").output).to match(%r{^GitVersion:\s+v3\.1\.6$})
+    end
+
+    it 'gives the sha256 of trivy in a fact' do
+      fact = on_user("/opt/puppetlabs/bin/puppet facts show workstation_sha256 --modulepath #{WorkstationAcceptance::MODULE_PATH}")
+      expect(fact.stdout).to include(%("trivy": "#{sha256_of("#{bin_dir}/trivy")}"))
+    end
+
+    it 'leaves the copy of apt' do
+      expect(sha256_of('/usr/bin/trivy')).to eq(apt_trivy)
+    end
+
+    describe file("#{bin_dir}/trivy") do
+      it { is_expected.to be_file }
+      it { is_expected.to be_owned_by WorkstationAcceptance::USER }
+      it { is_expected.to be_mode 755 }
+    end
+  end
+
+  context 'with a version in the data of the machine' do
+    machine = "#{home}/machine"
+
+    before(:all) do
+      on_user("mkdir -p #{machine}")
+      create_user_file("#{machine}/hiera.yaml", <<~YAML)
+        ---
+        version: 5
+        hierarchy:
+          - name: Machine
+            datadir: .
+            path: puppet.yaml
+      YAML
+      create_user_file("#{machine}/puppet.yaml", <<~YAML)
+        ---
+        workstation::versions:
+          trivy: "0.76.1"
+      YAML
+    end
+
+    it 'installs the version of the machine in one run' do
+      apply_as_user('include workstation', hiera_config: "#{machine}/hiera.yaml")
+      apply_as_user('include workstation', hiera_config: "#{machine}/hiera.yaml", catch_changes: true)
+      expect(on_user("#{bin_dir}/trivy --version").stdout).to match(%r{^Version: 0\.76\.1$})
+    end
+
+    it 'installs the version of the module again in one run' do
+      apply_as_user('include workstation')
+      apply_as_user('include workstation', catch_changes: true)
+      expect(on_user("#{bin_dir}/trivy --version").stdout).to match(%r{^Version: 0\.76\.2$})
+    end
+  end
+
+  context 'when a step fails' do
+    verify = 'Notice: /Stage[main]/Main/Workstation::Signed_release[trivy]/Exec[verify trivy 0.76.2]/returns: Error: failed to verify'
+    identity = '^https://github\.com/aquasecurity/trivy/\.github/workflows/'
+    issuer = 'https://token.actions.githubusercontent.com'
+
+    # serves the release of the cache as local files, and next to its bundle an archive that the bundle does not sign
+    before(:all) do
+      on_user(<<~SHELL)
+        set -e
+        mkdir -p #{files}/release #{files}/tampered #{files}/fake
+        cp #{release}/#{archive} #{release}/#{archive}.sigstore.json #{files}/release/
+        cp #{release}/#{archive}.sigstore.json #{files}/tampered/
+        printf '#!/bin/sh\\necho tampered\\n' > #{files}/fake/trivy
+        chmod 755 #{files}/fake/trivy
+        tar -czf #{files}/tampered/#{archive} -C #{files}/fake trivy
+      SHELL
+    end
+
+    # applies a manifest that must fail with a new cache, so that every step of the chain runs
+    # rubocop:disable Metrics/AbcSize
+    def expect_failure(manifest, expected)
+      binaries = on(default, "sha256sum #{WorkstationAcceptance::BIN_DIR}/trivy #{WorkstationAcceptance::BIN_DIR}/cosign").stdout
+      cache = user_temp_dir
+      result = apply_as_user(manifest, expect_failures: true, facts: { test_cache_dir: cache })
+      expect(result.output.lines.map(&:chomp)).to include(format(expected, cache: cache))
+      expect(on(default, "sha256sum #{WorkstationAcceptance::BIN_DIR}/trivy #{WorkstationAcceptance::BIN_DIR}/cosign").stdout).to eq(binaries)
+      result
+    end
+    # rubocop:enable Metrics/AbcSize
+
+    # gives a release that differs from the one of the profile only by its URL, identity or issuer
+    def release_manifest(url, identity, issuer)
+      <<~PUPPET
+        workstation::signed_release { 'trivy':
+          version         => '0.76.2',
+          url_template    => '#{url}',
+          identity_regexp => '#{identity}',
+          oidc_issuer     => '#{issuer}',
+          bin_dir         => lookup('workstation::bin_dir'),
+          cache_dir       => $facts['test_cache_dir'],
+        }
+      PUPPET
+    end
+
+    it 'stops at cosign when its sha256 is not the one of the data, and keeps the binaries' do
+      zero = '0' * 64
+      manifest = <<~PUPPET
+        class { 'workstation::cosign':
+          sha256 => { 'cosign-linux-amd64' => '#{zero}', 'cosign-linux-arm64' => '#{zero}' },
+        }
+        class { 'workstation::profile::security':
+          cache_dir => $facts['test_cache_dir'],
+        }
+      PUPPET
+      cosign = sha256_of("#{bin_dir}/cosign")
+      result = expect_failure(manifest, "Error: File written to disk did not match desired checksum; discarding changes ({sha256}#{cosign} vs {sha256}#{zero})")
+      expect(result.output).to include('Exec[verify trivy 0.76.2]: Skipping because of failed dependencies')
+    end
+
+    it 'stops at the check when the signature does not sign the archive, and keeps the binaries' do
+      expect_failure(release_manifest("file://#{files}/tampered/trivy_%{version}_Linux-64bit.tar.gz", identity, issuer),
+                     "#{verify} signature: could not verify message: invalid signature when validating ASN.1 encoded signature")
+    end
+
+    it 'stops at the check with another identity, and keeps the binaries' do
+      expect_failure(release_manifest("file://#{files}/release/trivy_%{version}_Linux-64bit.tar.gz", '^https://github\.com/sigstore/', issuer),
+                     "#{verify} certificate identity: no matching CertificateIdentity found, last error: " \
+                     'expected SAN value to match regex "^https://github\.com/sigstore/", ' \
+                     'got "https://github.com/aquasecurity/trivy/.github/workflows/reusable-release.yaml@refs/tags/v0.76.2"')
+    end
+
+    it 'stops at the check with another OIDC issuer, and keeps the binaries' do
+      expect_failure(release_manifest("file://#{files}/release/trivy_%{version}_Linux-64bit.tar.gz", identity, 'https://accounts.google.com'),
+                     "#{verify} certificate identity: no matching CertificateIdentity found, last error: " \
+                     'expected issuer value "https://accounts.google.com", got "https://token.actions.githubusercontent.com"')
+    end
+
+    it 'stops at the download when it fails, and keeps the binaries' do
+      manifest = <<~PUPPET
+        class { 'workstation::profile::security':
+          cache_dir     => $facts['test_cache_dir'],
+          trivy_version => '0.0.0',
+        }
+      PUPPET
+      expect_failure(manifest, 'Notice: /Stage[main]/Workstation::Profile::Security/Workstation::Signed_release[trivy]/Exec[verify trivy 0.0.0]: ' \
+                               'Dependency Archive[%<cache>s/trivy/0.0.0/trivy_0.0.0_Linux-64bit.tar.gz] has failures: true')
+    end
+  end
+end
