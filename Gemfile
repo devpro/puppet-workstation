@@ -8,6 +8,8 @@ gem 'voxpupuli-test', '~> 15.0'
 gem 'json', '~> 2.21'
 # Installs ffi, because openvox loads it on Windows, and the openvox gem of x64-mingw-ucrt, the platform of Ruby on Windows, does not depend on it.
 gem 'ffi', '~> 1.17'
+# Builds the package of this module, which task install puts in .vendor/modules
+gem 'puppet-modulebuilder', '~> 2.1'
 
 group :system_tests do
   gem 'voxpupuli-acceptance', '~> 4.4', require: false

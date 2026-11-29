@@ -399,6 +399,7 @@ DEPENDENCIES
   ffi (~> 1.17)
   json (~> 2.21)
   openvox (~> 8.34)
+  puppet-modulebuilder (~> 2.1)
   voxpupuli-acceptance (~> 4.4)
   voxpupuli-test (~> 15.0)
 

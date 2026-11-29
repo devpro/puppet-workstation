@@ -1,7 +1,7 @@
 # puppet-workstation
 
-Puppet module to manage a workstation, on Ubuntu.
-The code and the unit tests cover Windows, and a run on Windows is not checked yet.
+Puppet module to manage a workstation, on Ubuntu and on Windows.
+The CI applies the examples on Ubuntu 24.04 and on Windows Server 2025, and a run on a Windows 11 desktop is not checked yet.
 
 ## Design
 
@@ -34,20 +34,15 @@ workstation::versions:
   trivy: "0.76.2"
 ```
 
-An upgrade is one line in the data, then one run:
-
-```bash
-bundle exec rake fixtures:prep
-bundle exec puppet apply --modulepath spec/fixtures/modules -e 'include workstation'
-```
+An upgrade is one line in the data, then `task apply`, as [the usage](docs/usage.md) shows.
 
 ## Facts
 
-`workstation_sha256` gives the sha256 of each tool that IstarCI pins, for its `~/.istarci/config.yml`:
+`workstation_sha256` gives the sha256 of each tool that IstarCI pins, for its `~/.istarci/config.yml`, and `task facts` shows it.
 
-```bash
-bundle exec puppet facts show workstation_sha256 --modulepath spec/fixtures/modules
-```
+## Usage
+
+[The usage](docs/usage.md): the installation and the tasks, on Linux, on Windows, and on Windows with WSL.
 
 ## Contributing
 

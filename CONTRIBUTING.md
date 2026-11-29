@@ -9,10 +9,13 @@
 ```bash
 task install
 task check
-task noop
+task acceptance
 ```
 
-`task check` runs the checks of the CI.
+`task check` runs the checks of the CI, and `task acceptance` the acceptance tests.
+[The usage](docs/usage.md) gives the tasks that run Puppet on the machine.
+A new module of the Forge goes in `metadata.json`, `.fixtures.yml` and `modules.lock.yaml`, with the sha256 of its archive.
+The sha256 of the archive that `https://forgeapi.puppet.com/v3/files/<owner>-<name>-<version>.tar.gz` gives must be the `file_sha256` of `https://forgeapi.puppet.com/v3/releases/<owner>-<name>-<version>`.
 The CI also applies `examples/init.pp` two times, and the second run must change nothing.
 
 ## Tests
@@ -21,7 +24,7 @@ Folder                           | Tests                                        
 ---------------------------------|-----------------------------------------------------------------------------|------------------
 `spec`, except `spec/acceptance` | The catalogs on Ubuntu and Windows with rspec-puppet, the facts, the types  | `task test`
 `spec/acceptance`                | Real runs as a user without root access, with Beaker, in a Docker container | `task acceptance`
-`examples`                       | Two runs of each example, the second with no change                         | The CI
+`examples`                       | Two runs of each example on Linux and Windows, the second with no change    | The CI
 
 The acceptance tests apply the role two times, and change the version of trivy in the data of a machine and back.
 They check that each failure stops the chain with its message, and keeps the binaries.

@@ -1,9 +1,9 @@
 version: '3'
 
-# Each workflow of CONTRIBUTING.md as one command, `task` alone lists them.
+# Each workflow of docs/usage.md and CONTRIBUTING.md as one command, `task` alone lists them.
 
 env:
-  # Keeps the gems in a hidden folder of the repository, because puppet-lint, puppet-syntax and RuboCop do not check a hidden folder.
+  # Keeps the gems in a hidden folder of the repository, next to the modules of task install, because the checks of voxpupuli-test do not read .vendor.
   BUNDLE_PATH: .vendor/bundle
 
 tasks:
@@ -13,9 +13,10 @@ tasks:
       - task --list
 
   install:
-    desc: Install the gems of Gemfile.lock, which Bundler verifies with their checksums
+    desc: Install the gems of Gemfile.lock and the modules of modules.lock.yaml, after a check of their checksums
     cmds:
       - bundle install
+      - bundle exec rake modules:install
 
   lint:
     desc: Run puppet-lint and RuboCop
@@ -44,9 +45,20 @@ tasks:
     cmds:
       - bundle exec rake strings:generate:reference
 
+  # gives --hiera_config only with HIERA_CONFIG, so that a run without it uses the data of the module
   noop:
-    desc: Show what Puppet changes on this machine with the examples, without a change
+    desc: Show what Puppet changes on this machine, without a change, HIERA_CONFIG=<file> giving the data of the machine
     cmds:
-      - bundle exec rake fixtures:prep
-      - defer: bundle exec rake fixtures:clean
-      - bundle exec puppet apply --noop --modulepath spec/fixtures/modules examples/init.pp
+      - bundle exec rake modules:refresh
+      - bundle exec puppet apply --noop --modulepath .vendor/modules {{if .HIERA_CONFIG}}--hiera_config "{{.HIERA_CONFIG}}"{{end}} -e 'include workstation'
+
+  apply:
+    desc: Install the tools of the role on this machine, HIERA_CONFIG=<file> giving the data of the machine
+    cmds:
+      - bundle exec rake modules:refresh
+      - bundle exec puppet apply --modulepath .vendor/modules {{if .HIERA_CONFIG}}--hiera_config "{{.HIERA_CONFIG}}"{{end}} -e 'include workstation'
+
+  facts:
+    desc: Show the facts of the module, such as the sha256 of the tools for IstarCI
+    cmds:
+      - bundle exec puppet facts show user_home workstation_sha256 --modulepath .vendor/modules

@@ -29,6 +29,7 @@ Git           | Clones the repository and the modules of the tests | `winget ins
 tar           | Extracts the archive of a release                  | Installed with Windows, in `C:\Windows\System32`
 Ruby 3.2      | Runs OpenVox, the checks and the tests             | `winget install RubyInstallerTeam.RubyWithDevKit.3.2`
 Bundler 4.1.1 | Installs the gems of `Gemfile.lock`                | `gem install bundler -v 4.1.1`, in a new terminal
+Task          | Runs the tasks of `Taskfile.yml`                   | `winget install --id Task.Task`
 
 `%USERPROFILE%\.local\bin` must come first on the `Path` of the user, before the folders of winget, so that the tools of Puppet replace the copies of winget:
 
