@@ -15,8 +15,9 @@ describe 'workstation::signed_release' do
     "#{archive}.sigstore.json"
   end
 
+  # gives the binary of the operating system of the facts, as the module does, and not of the machine that runs the tests
   def extracted
-    "#{release}/extract/#{home.start_with?('C:') ? 'trivy.exe' : 'trivy'}"
+    "#{release}/extract/#{(facts.dig(:os, 'family') == 'windows') ? 'trivy.exe' : 'trivy'}"
   end
 
   let(:title) { 'trivy' }
