@@ -1,0 +1,23 @@
+---
+# runs Ubuntu 24.04 without systemd and without privileges, because Puppet runs as a user and starts no service,
+# and because a privileged container with systemd resets /proc/sys/fs/binfmt_misc of the machine, and with it the WSL interop
+HOSTS:
+  ubuntu2404-64-1:
+    platform: ubuntu-24.04-amd64
+    hypervisor: docker
+    image: amd64/ubuntu:24.04
+    # starts sshd as the first process, so that beaker-docker reloads it with a signal and not with systemctl
+    docker_cmd:
+      - /usr/sbin/sshd
+      - -D
+      - -e
+    docker_image_commands:
+      - apt-get install -y net-tools wget locales iproute2 gnupg
+      - locale-gen en_US.UTF-8
+      - echo LANG=en_US.UTF-8 > /etc/default/locale
+    # makes the container not privileged, because beaker-docker drops privileges only when a capability is given, and Docker gives this one by default
+    docker_cap_add:
+      - AUDIT_WRITE
+    roles:
+      - agent
+CONFIG: {}

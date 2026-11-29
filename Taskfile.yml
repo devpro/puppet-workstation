@@ -33,9 +33,9 @@ tasks:
       - bundle exec rake check validate lint rubocop spec
 
   acceptance:
-    desc: Run the acceptance tests of spec/acceptance with Beaker, in a Docker container of Ubuntu 24.04
+    desc: Run the acceptance tests of spec/acceptance with Beaker, in a Docker container of Ubuntu 24.04, without systemd and without privileges
     env:
-      BEAKER_SETFILE: ubuntu2404-64
+      BEAKER_SETFILE: spec/acceptance/nodesets/ubuntu2404-64.yml
     cmds:
       - bundle exec rake beaker
 

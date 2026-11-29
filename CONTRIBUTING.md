@@ -27,8 +27,10 @@ The acceptance tests apply the role two times, and change the version of trivy i
 They check that each failure stops the chain with its message, and keeps the binaries.
 The failures are a wrong sha256 of cosign, an archive that its signature does not sign, another identity, another OIDC issuer, and a download that fails.
 
-`task acceptance` must not run on WSL for now: the container of Beaker is privileged, and its systemd replaces the entries of `/proc/sys/fs/binfmt_misc`, which removes the WSL interop.
-The acceptance tests run on GitHub, and IstarCI skips them.
+The container of `spec/acceptance/nodesets/ubuntu2404-64.yml` has no systemd and no privileges, so `task acceptance` leaves the machine as it was, also on WSL.
+A privileged container with systemd, the default of Beaker, replaces the entries of `/proc/sys/fs/binfmt_misc`, which removes the WSL interop.
+`task acceptance` removes its container and its image, and keeps `amd64/ubuntu:24.04`.
+A run that stops before the end can leave them, which `docker ps -a --filter name=beaker` shows.
 
 ## Reference
 

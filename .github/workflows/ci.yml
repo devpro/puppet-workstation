@@ -62,5 +62,5 @@ jobs:
       - name: Run the acceptance tests
         working-directory: source
         env:
-          BEAKER_SETFILE: ubuntu2404-64
+          BEAKER_SETFILE: spec/acceptance/nodesets/ubuntu2404-64.yml
         run: bundle exec rake beaker
