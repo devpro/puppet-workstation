@@ -1,6 +1,7 @@
 runner:
   images:
     quality: ghcr.io/devpro/ubuntu-ruby:latest
+    signed-release: ghcr.io/devpro/ubuntu-ruby:latest
   sonarqube:
     gate: true
     profile: Sonar way comprehensive

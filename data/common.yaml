@@ -1,3 +1,27 @@
 ---
+lookup_options:
+  # merges the versions of all levels, so that the data of a machine replaces only the versions it gives
+  workstation::versions:
+    merge: hash
+
 workstation::role: workstation::role::base
-workstation::profile::base::bin_dir: "%{facts.user_home}/.local/bin"
+
+workstation::bin_dir: "%{facts.user_home}/.local/bin"
+workstation::cache_dir: "%{facts.user_home}/.cache/workstation"
+workstation::versions:
+  trivy: "0.76.2"
+
+workstation::profile::base::bin_dir: "%{alias('workstation::bin_dir')}"
+workstation::profile::base::cache_dir: "%{alias('workstation::cache_dir')}"
+
+# gives cosign a version and the sha256 of each binary in a reviewed commit, so that GitHub at install time decides nothing
+workstation::cosign::bin_dir: "%{alias('workstation::bin_dir')}"
+workstation::cosign::version: "3.1.6"
+workstation::cosign::sha256:
+  cosign-linux-amd64: 318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6
+  cosign-linux-arm64: bbb2ebc765f483cf9fac42da8763dddc2b55b350ee12ea0c44a520a6d6d52334
+  cosign-windows-amd64.exe: 0a5abb35f16b18266d6f3991cb69f8933c4449c1eafb475ae57bde554b273ddf
+
+workstation::profile::security::bin_dir: "%{alias('workstation::bin_dir')}"
+workstation::profile::security::cache_dir: "%{alias('workstation::cache_dir')}"
+workstation::profile::security::trivy_version: "%{lookup('workstation::versions.trivy')}"

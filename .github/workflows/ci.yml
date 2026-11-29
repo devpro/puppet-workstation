@@ -35,3 +35,33 @@ jobs:
       sonar-project-name: puppet-workstation
     secrets:
       sonar-token: ${{ secrets.SONAR_TOKEN }}
+
+  signed-release:
+    name: Signed release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # clones the module next to the workflow parts, as the quality job does
+      - name: Clone repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          path: source
+          persist-credentials: false
+      - name: Checkout workflow parts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: devpro/github-workflow-parts
+          ref: 01dcfa8671ebbb20e0f0f3d642f574dc246cef58
+          path: workflow-parts
+          persist-credentials: false
+      - name: Setup Bundler and install the gems
+        uses: ./workflow-parts/actions/bundler/setup
+        with:
+          working-directory: source
+      # runs each failure case through expect_failure.sh, so that a passing job has no failed step and no error annotation
+      - name: Check the failure cases
+        working-directory: source
+        run: test/check_failures.sh "${GITHUB_WORKSPACE}/workflow-parts/test/expect_failure.sh"
+      - name: Check a change of version
+        working-directory: source
+        run: test/check_versions.sh
