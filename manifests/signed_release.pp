@@ -65,6 +65,12 @@ define workstation::signed_release (
     true    => "file:///${extracted}",
     default => $extracted,
   }
+  # gives no source in a dry run before the extraction, because the source does not exist yet,
+  # so that the dry run shows the binary that a run installs, and not an error
+  $install_source = ($settings::noop and find_file($extracted) =~ Undef) ? {
+    true    => undef,
+    default => $source,
+  }
   # uses the tar of Windows, which reads a zip file too
   $tar = $windows ? {
     true    => "${facts['os']['windows']['system32']}\\tar.exe",
@@ -109,7 +115,7 @@ define workstation::signed_release (
 
   file { "${bin_dir}/${executable}":
     ensure   => file,
-    source   => $source,
+    source   => $install_source,
     checksum => 'sha256',
     mode     => $mode,
     require  => Exec["extract ${title} ${version}"],

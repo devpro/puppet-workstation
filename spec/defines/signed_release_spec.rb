@@ -93,6 +93,33 @@ describe 'workstation::signed_release' do
     it { is_expected.to contain_file("#{home}/.local/bin/trivy.exe").with(source: "file:///#{extracted}", mode: nil) }
   end
 
+  # gives each dry run a home of its own, because rspec-puppet caches a catalog by its facts and parameters, and not by the settings
+  context 'in a dry run before the extraction' do
+    let(:facts) { on_supported_os['ubuntu-24.04-x86_64'].merge(user_home: home) }
+    let(:home) { '/home/dry-run' }
+
+    before { Puppet[:noop] = true }
+
+    it 'shows the binary without a source, which does not exist yet' do
+      is_expected.to contain_file("#{home}/.local/bin/trivy").with(ensure: 'file', source: nil)
+    end
+  end
+
+  context 'in a dry run after the extraction' do
+    let(:facts) { on_supported_os['ubuntu-24.04-x86_64'].merge(user_home: home) }
+    let(:home) { Dir.mktmpdir('home') }
+
+    before do
+      Puppet[:noop] = true
+      FileUtils.mkdir_p(File.dirname(extracted))
+      FileUtils.touch(extracted)
+    end
+
+    after { FileUtils.rm_rf(home) }
+
+    it { is_expected.to contain_file("#{home}/.local/bin/trivy").with(source: extracted) }
+  end
+
   context 'with a version that leaves the cache' do
     let(:facts) { on_supported_os['ubuntu-24.04-x86_64'].merge(user_home: home) }
     let(:params) { super().merge(version: '../0.76.2') }
