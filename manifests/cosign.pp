@@ -15,11 +15,7 @@ class workstation::cosign (
   Workstation::Version $version,
   Hash[String[1], Pattern[/\A[0-9a-f]{64}\z/], 1] $sha256,
 ) {
-  $os = $facts['os']['family'] ? {
-    'windows' => 'windows',
-    default   => 'linux',
-  }
-  $asset = workstation::executable("cosign-${os}-${workstation::architecture()}")
+  $asset = workstation::executable("cosign-${workstation::platform()}")
   unless $asset in $sha256 {
     fail("workstation::cosign has no sha256 for ${asset}")
   }

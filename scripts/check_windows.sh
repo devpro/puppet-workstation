@@ -125,7 +125,11 @@ step "task noop" refuse '^(Error|Warning):' task noop
 step "task apply" refuse '^(Error|Warning):' task apply
 step "task apply again, without change" refuse '^(Notice: /|Error|Warning)' task apply
 step "trivy.exe --version" expect '^Version: [0-9]+\.[0-9]+\.[0-9]+' "$win_dir\\home\\.local\\bin\\trivy.exe" --version
-step "task facts" expect '"trivy": "[0-9a-f]{64}"' task facts
+# runs a binary of a zip file and a raw binary, the two kinds of asset of a pinned release
+step "gitleaks.exe version" expect '^[0-9]+\.[0-9]+\.[0-9]+' "$win_dir\\home\\.local\\bin\\gitleaks.exe" version
+step "osv-scanner.exe --version" expect '^osv-scanner version: [0-9]+\.[0-9]+\.[0-9]+' "$win_dir\\home\\.local\\bin\\osv-scanner.exe" --version
+step "task facts, gitleaks" expect '"gitleaks": "[0-9a-f]{64}"' task facts
+step "task facts, trivy" expect '"trivy": "[0-9a-f]{64}"' task facts
 
 if [[ $failures -gt 0 ]]; then
   echo "$failures check(s) failed"

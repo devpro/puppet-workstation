@@ -6,7 +6,7 @@ require 'digest'
 Facter.add(:workstation_sha256) do
   setcode do
     extension = Gem.win_platform? ? '.exe' : ''
-    %w[trivy].each_with_object({}) do |tool, hashes|
+    %w[gitleaks trivy].each_with_object({}) do |tool, hashes|
       path = File.join(Dir.home, '.local', 'bin', "#{tool}#{extension}")
       hashes[tool] = Digest::SHA256.file(path).hexdigest if File.file?(path)
     end

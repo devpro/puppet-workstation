@@ -18,10 +18,13 @@ describe 'workstation_sha256' do
     expect(Facter.fact(:workstation_sha256).value).to eq({})
   end
 
-  it 'gives the sha256 of the binary in the folder of the tools' do
-    binary = File.join(home, '.local', 'bin', Gem.win_platform? ? 'trivy.exe' : 'trivy')
-    FileUtils.mkdir_p(File.dirname(binary))
-    File.write(binary, 'trivy')
-    expect(Facter.fact(:workstation_sha256).value).to eq('trivy' => Digest::SHA256.hexdigest('trivy'))
+  it 'gives the sha256 of each binary that IstarCI pins, in the folder of the tools' do
+    bin_dir = File.join(home, '.local', 'bin')
+    FileUtils.mkdir_p(bin_dir)
+    %w[gitleaks trivy].each { |tool| File.write(File.join(bin_dir, Gem.win_platform? ? "#{tool}.exe" : tool), tool) }
+    expect(Facter.fact(:workstation_sha256).value).to eq(
+      'gitleaks' => Digest::SHA256.hexdigest('gitleaks'),
+      'trivy' => Digest::SHA256.hexdigest('trivy'),
+    )
   end
 end

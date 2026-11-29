@@ -10,6 +10,16 @@ describe WorkstationModules do
 
   let(:root) { File.expand_path('../..', __dir__) }
 
+  describe '#package' do
+    it 'builds the package with the sha256 that sha256sum checks' do
+      Dir.mktmpdir('pkg') do |dir|
+        file = modules.package(dir)
+        expect(File.basename(file)).to match(%r{\Adevpro-workstation-\d+\.\d+\.\d+\.tar\.gz\z})
+        expect(File.read("#{file}.sha256")).to eq("#{Digest::SHA256.file(file).hexdigest}  #{File.basename(file)}\n")
+      end
+    end
+  end
+
   describe '#verify' do
     let(:file) do
       Tempfile.create('module').tap do |io|

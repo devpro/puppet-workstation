@@ -9,6 +9,7 @@ Tool              | Use                                                | Install
 ------------------|----------------------------------------------------|-----------------------------------------------------------------------------------------
 git               | Clones the repository and the modules of the tests | `sudo apt install git`
 tar               | Extracts the archive of a release                  | Installed with Ubuntu
+unzip             | Extracts the zip file of a release                 | `sudo apt install unzip`, installed with Ubuntu Desktop
 Ruby 3.2 or later | Runs OpenVox, the checks and the tests             | `sudo apt install ruby ruby-dev libffi-dev g++ make`
 Bundler 4.1.1     | Installs the gems of `Gemfile.lock`                | `sudo gem install bundler -v 4.1.1`
 Task              | Runs the tasks of `Taskfile.yml`                   | A release of [go-task/task](https://github.com/go-task/task/releases), in `~/.local/bin`

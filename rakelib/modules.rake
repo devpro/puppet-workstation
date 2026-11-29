@@ -8,6 +8,11 @@ namespace :modules do
     WorkstationModules.new(File.expand_path('..', __dir__)).install
   end
 
+  desc 'Build the package of this module in pkg, with its sha256, for a release'
+  task :package do
+    puts WorkstationModules.new(File.expand_path('..', __dir__)).package
+  end
+
   desc 'Install this module again in .vendor/modules, from its package'
   task :refresh do
     WorkstationModules.new(File.expand_path('..', __dir__)).refresh

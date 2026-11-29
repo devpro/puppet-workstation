@@ -73,23 +73,49 @@ describe 'workstation::signed_release' do
             datadir: .
             path: puppet.yaml
       YAML
+      # gives the data that chade writes: the profiles, and a signed and a pinned version that the module knows
       create_user_file("#{machine}/puppet.yaml", <<~YAML)
         ---
+        workstation::profiles: [base, security]
         workstation::versions:
           trivy: "0.76.1"
+          zizmor: "1.30.1"
       YAML
     end
 
-    it 'installs the version of the machine in one run' do
+    it 'installs the versions of the machine in one run' do
       apply_as_user('include workstation', hiera_config: "#{machine}/hiera.yaml")
       apply_as_user('include workstation', hiera_config: "#{machine}/hiera.yaml", catch_changes: true)
       expect(on_user("#{bin_dir}/trivy --version").stdout).to match(%r{^Version: 0\.76\.1$})
+      expect(on_user("#{bin_dir}/zizmor --version").stdout).to eq("zizmor 1.30.1\n")
     end
 
-    it 'installs the version of the module again in one run' do
+    it 'installs the versions of the module again in one run' do
       apply_as_user('include workstation')
       apply_as_user('include workstation', catch_changes: true)
       expect(on_user("#{bin_dir}/trivy --version").stdout).to match(%r{^Version: 0\.76\.2$})
+      expect(on_user("#{bin_dir}/zizmor --version").stdout).to eq("zizmor 1.33.1\n")
+    end
+
+    it 'fails before any download with a pinned version that the module does not know, and keeps the binary' do
+      create_user_file("#{machine}/unknown.yaml", <<~YAML)
+        ---
+        workstation::versions:
+          zizmor: "9.9.9"
+      YAML
+      create_user_file("#{machine}/unknown-hiera.yaml", <<~YAML)
+        ---
+        version: 5
+        hierarchy:
+          - name: Machine
+            datadir: .
+            path: unknown.yaml
+      YAML
+      zizmor = sha256_of("#{bin_dir}/zizmor")
+      result = apply_as_user('include workstation', hiera_config: "#{machine}/unknown-hiera.yaml", expect_failures: true)
+      expect(result.output).to include('workstation has no sha256 of zizmor 9.9.9 for linux-amd64 in workstation::checksums, and knows the versions 1.30.1, 1.33.1')
+      expect(on_user("test -e #{WorkstationAcceptance::HOME}/.cache/workstation/zizmor/9.9.9", acceptable_exit_codes: [1]).exit_code).to eq(1)
+      expect(sha256_of("#{bin_dir}/zizmor")).to eq(zizmor)
     end
   end
 
@@ -143,6 +169,7 @@ describe 'workstation::signed_release' do
         }
         class { 'workstation::profile::security':
           cache_dir => $facts['test_cache_dir'],
+          releases  => {},
         }
       PUPPET
       cosign = sha256_of("#{bin_dir}/cosign")
@@ -173,6 +200,7 @@ describe 'workstation::signed_release' do
         class { 'workstation::profile::security':
           cache_dir     => $facts['test_cache_dir'],
           trivy_version => '0.0.0',
+          releases      => {},
         }
       PUPPET
       expect_failure(manifest, 'Notice: /Stage[main]/Workstation::Profile::Security/Workstation::Signed_release[trivy]/Exec[verify trivy 0.0.0]: ' \

@@ -6,14 +6,18 @@
 
 ### Classes
 
-* [`workstation`](#workstation): applies the role of the machine
+* [`workstation`](#workstation): applies the role of the machine, or the profiles that its data gives
 * [`workstation::cosign`](#workstation--cosign): installs cosign, which checks the signature of a release
-* [`workstation::profile::base`](#workstation--profile--base): creates the folders of the tools and of the downloads of the user
-* [`workstation::profile::security`](#workstation--profile--security): installs the security scanners, each after a check of its signature
+* [`workstation::profile::base`](#workstation--profile--base): creates the folders of the tools and of the downloads of the user, and installs the tools that the module needs
+* [`workstation::profile::cloud`](#workstation--profile--cloud): installs the tools of the infrastructure as code, such as terraform
+* [`workstation::profile::kubernetes`](#workstation--profile--kubernetes): installs the clients of Kubernetes, of its packages and of its secrets, such as kubectl, helm and flux
+* [`workstation::profile::security`](#workstation--profile--security): installs the security scanners, trivy after a check of its signature, and the others after a check of their sha256
 * [`workstation::role::base`](#workstation--role--base): describes a workstation with the base tools
+* [`workstation::role::developer`](#workstation--role--developer): describes the workstation of a developer, with the base tools and the clients of Kubernetes and of the cloud
 
 ### Defined types
 
+* [`workstation::pinned_release`](#workstation--pinned_release): installs the binary of a release, only when the file of the release has the sha256 of the data
 * [`workstation::signed_release`](#workstation--signed_release): installs the binary of a release archive, only after cosign accepts its signature
 
 ### Functions
@@ -21,9 +25,14 @@
 * [`workstation::architecture`](#workstation--architecture): gives the processor architecture of the node, with the names that the releases use
 * [`workstation::command`](#workstation--command): gives the command of an exec resource, without a shell
 * [`workstation::executable`](#workstation--executable): gives the file name of a command on the platform of the node
+* [`workstation::platform`](#workstation--platform): gives the operating system and the processor architecture of the node, with the names of the release assets
 
 ### Data types
 
+* [`Workstation::Asset`](#Workstation--Asset): describes the file of a release for one platform
+* [`Workstation::Checksums`](#Workstation--Checksums): describes the sha256 of the asset of each platform, for each version of a release that the module knows
+* [`Workstation::Platform`](#Workstation--Platform): describes the operating system and the processor architecture of a release asset, as workstation::platform gives them
+* [`Workstation::Release`](#Workstation--Release): describes the asset of each platform that a release of workstation::pinned_release supports
 * [`Workstation::Version`](#Workstation--Version): describes the version of a release, which becomes a folder of the cache
 
 ## Classes
@@ -31,12 +40,15 @@
 ### <a name="workstation"></a>`workstation`
 
 The role comes from Hiera, so that each machine chooses it in its own data, outside this module.
+A list of profiles replaces the role, so that a tool such as chade can choose the groups of tools of a machine.
+The base profile always comes with the profiles, because the others install into its folders.
 
 #### Parameters
 
 The following parameters are available in the `workstation` class:
 
 * [`role`](#-workstation--role)
+* [`profiles`](#-workstation--profiles)
 
 ##### <a name="-workstation--role"></a>`role`
 
@@ -45,6 +57,14 @@ Data type: `String[1]`
 the class of the role, for example workstation::role::base
 
 Default value: `'workstation::role::base'`
+
+##### <a name="-workstation--profiles"></a>`profiles`
+
+Data type: `Optional[Array[Pattern[/\A[a-z][a-z0-9_]*\z/]]]`
+
+the names of the profiles, for example base and security, which replace the role when given
+
+Default value: `undef`
 
 ### <a name="workstation--cosign"></a>`workstation::cosign`
 
@@ -95,6 +115,9 @@ The following parameters are available in the `workstation::profile::base` class
 
 * [`bin_dir`](#-workstation--profile--base--bin_dir)
 * [`cache_dir`](#-workstation--profile--base--cache_dir)
+* [`releases`](#-workstation--profile--base--releases)
+* [`versions`](#-workstation--profile--base--versions)
+* [`checksums`](#-workstation--profile--base--checksums)
 
 ##### <a name="-workstation--profile--base--bin_dir"></a>`bin_dir`
 
@@ -112,9 +135,141 @@ the folder of the downloads
 
 Default value: `'%{alias('workstation::cache_dir')}'`
 
+##### <a name="-workstation--profile--base--releases"></a>`releases`
+
+Data type: `Hash[String[1], Workstation::Release]`
+
+the asset of each platform of the releases to install, by name, such as task
+
+Default value: `{}`
+
+##### <a name="-workstation--profile--base--versions"></a>`versions`
+
+Data type: `Hash[String[1], Workstation::Version]`
+
+the version of each release, by name, which the data gives from workstation::versions
+
+Default value: `{}`
+
+##### <a name="-workstation--profile--base--checksums"></a>`checksums`
+
+Data type: `Hash[String[1], Workstation::Checksums]`
+
+the sha256 of the assets of each version of each release, which the data gives from workstation::checksums
+
+Default value: `{}`
+
+### <a name="workstation--profile--cloud"></a>`workstation::profile::cloud`
+
+Leaves the copy of a package manager, such as /usr/bin/terraform, as it is.
+
+#### Parameters
+
+The following parameters are available in the `workstation::profile::cloud` class:
+
+* [`bin_dir`](#-workstation--profile--cloud--bin_dir)
+* [`cache_dir`](#-workstation--profile--cloud--cache_dir)
+* [`releases`](#-workstation--profile--cloud--releases)
+* [`versions`](#-workstation--profile--cloud--versions)
+* [`checksums`](#-workstation--profile--cloud--checksums)
+
+##### <a name="-workstation--profile--cloud--bin_dir"></a>`bin_dir`
+
+Data type: `Stdlib::Absolutepath`
+
+the folder of the tools of the user
+
+Default value: `'%{alias('workstation::bin_dir')}'`
+
+##### <a name="-workstation--profile--cloud--cache_dir"></a>`cache_dir`
+
+Data type: `Stdlib::Absolutepath`
+
+the folder of the downloads
+
+Default value: `'%{alias('workstation::cache_dir')}'`
+
+##### <a name="-workstation--profile--cloud--releases"></a>`releases`
+
+Data type: `Hash[String[1], Workstation::Release]`
+
+the asset of each platform of the releases to install, by name
+
+Default value: `{}`
+
+##### <a name="-workstation--profile--cloud--versions"></a>`versions`
+
+Data type: `Hash[String[1], Workstation::Version]`
+
+the version of each release, by name, which the data gives from workstation::versions
+
+Default value: `{}`
+
+##### <a name="-workstation--profile--cloud--checksums"></a>`checksums`
+
+Data type: `Hash[String[1], Workstation::Checksums]`
+
+the sha256 of the assets of each version of each release, which the data gives from workstation::checksums
+
+Default value: `{}`
+
+### <a name="workstation--profile--kubernetes"></a>`workstation::profile::kubernetes`
+
+Leaves the copy of a package manager, such as /usr/local/bin/helm, as it is.
+
+#### Parameters
+
+The following parameters are available in the `workstation::profile::kubernetes` class:
+
+* [`bin_dir`](#-workstation--profile--kubernetes--bin_dir)
+* [`cache_dir`](#-workstation--profile--kubernetes--cache_dir)
+* [`releases`](#-workstation--profile--kubernetes--releases)
+* [`versions`](#-workstation--profile--kubernetes--versions)
+* [`checksums`](#-workstation--profile--kubernetes--checksums)
+
+##### <a name="-workstation--profile--kubernetes--bin_dir"></a>`bin_dir`
+
+Data type: `Stdlib::Absolutepath`
+
+the folder of the tools of the user
+
+Default value: `'%{alias('workstation::bin_dir')}'`
+
+##### <a name="-workstation--profile--kubernetes--cache_dir"></a>`cache_dir`
+
+Data type: `Stdlib::Absolutepath`
+
+the folder of the downloads
+
+Default value: `'%{alias('workstation::cache_dir')}'`
+
+##### <a name="-workstation--profile--kubernetes--releases"></a>`releases`
+
+Data type: `Hash[String[1], Workstation::Release]`
+
+the asset of each platform of the releases to install, by name
+
+Default value: `{}`
+
+##### <a name="-workstation--profile--kubernetes--versions"></a>`versions`
+
+Data type: `Hash[String[1], Workstation::Version]`
+
+the version of each release, by name, which the data gives from workstation::versions
+
+Default value: `{}`
+
+##### <a name="-workstation--profile--kubernetes--checksums"></a>`checksums`
+
+Data type: `Hash[String[1], Workstation::Checksums]`
+
+the sha256 of the assets of each version of each release, which the data gives from workstation::checksums
+
+Default value: `{}`
+
 ### <a name="workstation--profile--security"></a>`workstation::profile::security`
 
-Installs trivy in the folder of the tools, and leaves the copy of a package manager, such as /usr/bin/trivy, as it is.
+Installs the scanners in the folder of the tools, and leaves the copy of a package manager, such as /usr/bin/trivy, as it is.
 
 #### Parameters
 
@@ -123,6 +278,9 @@ The following parameters are available in the `workstation::profile::security` c
 * [`bin_dir`](#-workstation--profile--security--bin_dir)
 * [`cache_dir`](#-workstation--profile--security--cache_dir)
 * [`trivy_version`](#-workstation--profile--security--trivy_version)
+* [`releases`](#-workstation--profile--security--releases)
+* [`versions`](#-workstation--profile--security--versions)
+* [`checksums`](#-workstation--profile--security--checksums)
 
 ##### <a name="-workstation--profile--security--bin_dir"></a>`bin_dir`
 
@@ -148,11 +306,125 @@ the version of trivy, which the data gives from workstation::versions
 
 Default value: `'%{lookup('workstation::versions.trivy')}'`
 
+##### <a name="-workstation--profile--security--releases"></a>`releases`
+
+Data type: `Hash[String[1], Workstation::Release]`
+
+the asset of each platform of the other scanners to install, by name, such as grype and gitleaks
+
+Default value: `{}`
+
+##### <a name="-workstation--profile--security--versions"></a>`versions`
+
+Data type: `Hash[String[1], Workstation::Version]`
+
+the version of each release, by name, which the data gives from workstation::versions
+
+Default value: `{}`
+
+##### <a name="-workstation--profile--security--checksums"></a>`checksums`
+
+Data type: `Hash[String[1], Workstation::Checksums]`
+
+the sha256 of the assets of each version of each release, which the data gives from workstation::checksums
+
+Default value: `{}`
+
 ### <a name="workstation--role--base"></a>`workstation::role::base`
 
 describes a workstation with the base tools
 
+### <a name="workstation--role--developer"></a>`workstation::role::developer`
+
+describes the workstation of a developer, with the base tools and the clients of Kubernetes and of the cloud
+
 ## Defined types
+
+### <a name="workstation--pinned_release"></a>`workstation::pinned_release`
+
+The trust comes from the sha256 of a reviewed commit, so that what a server gives at install time decides nothing.
+The sha256 are keyed by version, so that the data of a machine can choose any version that the module knows,
+and a version without its sha256 fails before any download.
+The steps run in this order, and a failure stops the next ones, so that the binary that was there before stays:
+
+1. downloads the archive of the platform into a folder of the cache, one for each version, and checks its sha256;
+2. extracts the binary into the cache;
+3. copies the binary into the folder of the tools.
+
+A raw binary, an asset without a member, goes into the folder of the tools after the same check, without the cache.
+A release without an asset for the platform of the node installs nothing.
+
+#### Examples
+
+#####
+
+```puppet
+workstation::pinned_release { 'helm':
+  version   => '3.22.1',
+  assets    => {
+    'linux-amd64' => {
+      'url'    => 'https://get.helm.sh/helm-v{version}-linux-amd64.tar.gz',
+      'member' => 'linux-amd64/helm',
+    },
+  },
+  checksums => {
+    '3.22.1' => { 'linux-amd64' => '896cf63684a42a723d61c980369d6e588330927deb13676ca0d85006dd6da0ea' },
+  },
+  bin_dir   => '/home/user/.local/bin',
+  cache_dir => '/home/user/.cache/workstation',
+}
+```
+
+#### Parameters
+
+The following parameters are available in the `workstation::pinned_release` defined type:
+
+* [`version`](#-workstation--pinned_release--version)
+* [`assets`](#-workstation--pinned_release--assets)
+* [`checksums`](#-workstation--pinned_release--checksums)
+* [`bin_dir`](#-workstation--pinned_release--bin_dir)
+* [`cache_dir`](#-workstation--pinned_release--cache_dir)
+* [`executable`](#-workstation--pinned_release--executable)
+
+##### <a name="-workstation--pinned_release--version"></a>`version`
+
+Data type: `Workstation::Version`
+
+the version to install
+
+##### <a name="-workstation--pinned_release--assets"></a>`assets`
+
+Data type: `Workstation::Release`
+
+the file of each platform, with its URL, and the path of the binary in an archive
+
+##### <a name="-workstation--pinned_release--checksums"></a>`checksums`
+
+Data type: `Hash[Workstation::Version, Hash[Workstation::Platform, Pattern[/\A[0-9a-f]{64}\z/]]]`
+
+the sha256 of the asset of each platform, by version
+
+Default value: `{}`
+
+##### <a name="-workstation--pinned_release--bin_dir"></a>`bin_dir`
+
+Data type: `Stdlib::Absolutepath`
+
+the folder of the tools of the user
+
+##### <a name="-workstation--pinned_release--cache_dir"></a>`cache_dir`
+
+Data type: `Stdlib::Absolutepath`
+
+the folder of the downloads, which has a folder for each release and version
+
+##### <a name="-workstation--pinned_release--executable"></a>`executable`
+
+Data type: `Pattern[/\A[0-9A-Za-z][0-9A-Za-z._-]*\z/]`
+
+the file of the binary in the folder of the tools
+
+Default value: `workstation::executable($title)`
 
 ### <a name="workstation--signed_release"></a>`workstation::signed_release`
 
@@ -300,7 +572,52 @@ Data type: `String[1]`
 
 the name of the command, for example trivy
 
+### <a name="workstation--platform"></a>`workstation::platform`
+
+Type: Puppet Language
+
+gives the operating system and the processor architecture of the node, with the names of the release assets
+
+#### `workstation::platform()`
+
+The workstation::platform function.
+
+Returns: `Workstation::Platform` for example linux-amd64 or windows-amd64
+
 ## Data types
+
+### <a name="Workstation--Asset"></a>`Workstation::Asset`
+
+The URL gives {version} for the version of the release.
+The member is the path of the binary in the archive, and a raw binary has no member.
+Refuses a member with a leading slash or a dot folder, so that the extraction never writes outside its folder.
+
+Alias of
+
+```puppet
+Struct[{
+  url              => Pattern[/\A(https|file):\/\/\S+\z/],
+  Optional[member] => Pattern[/\A[0-9A-Za-z][0-9A-Za-z._-]*(\/[0-9A-Za-z][0-9A-Za-z._-]*)*\z/],
+}]
+```
+
+### <a name="Workstation--Checksums"></a>`Workstation::Checksums`
+
+describes the sha256 of the asset of each platform, for each version of a release that the module knows
+
+Alias of `Hash[Workstation::Version, Hash[Workstation::Platform, Pattern[/\A[0-9a-f]{64}\z/], 1], 1]`
+
+### <a name="Workstation--Platform"></a>`Workstation::Platform`
+
+describes the operating system and the processor architecture of a release asset, as workstation::platform gives them
+
+Alias of `Enum['linux-amd64', 'linux-arm64', 'windows-amd64', 'windows-arm64']`
+
+### <a name="Workstation--Release"></a>`Workstation::Release`
+
+describes the asset of each platform that a release of workstation::pinned_release supports
+
+Alias of `Hash[Workstation::Platform, Workstation::Asset, 1]`
 
 ### <a name="Workstation--Version"></a>`Workstation::Version`
 

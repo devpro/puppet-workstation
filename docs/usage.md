@@ -1,77 +1,149 @@
 # Usage
 
-Any user installs the tools of a workstation with one clone and two tasks, on Linux, on Windows, or on Windows with WSL.
-The same tasks work for chade, which gives the data of each machine.
+Any user installs the tools of a workstation with one clone, on Linux, on Windows, or on Windows with WSL, as the user and without root access.
+chade then reads the module and the last run, writes the data of each system in its store, and gives the line of Puppet that applies it.
 
 ## Install
 
 [The tools](tools.md) come first: git, Ruby, Bundler and Task.
+The clone is the tag of a release, so that every file comes from one reviewed commit:
 
 ```bash
-git clone https://github.com/devpro/puppet-workstation.git
+git clone --branch v<version> https://github.com/devpro/puppet-workstation.git
 cd puppet-workstation
 task install
 ```
 
-`task install` installs the gems of `Gemfile.lock`, and puts the modules in `.vendor/modules`, a folder of the clone that git ignores, next to the gems in `.vendor/bundle`:
+`task install` puts everything in `.vendor`, a folder of the clone that git ignores:
 
-- the modules of the Forge that `modules.lock.yaml` gives, each after a check of its sha256
-- this module, from the package that `puppet-modulebuilder` makes, so that a run uses the files that the Forge would publish
+- OpenVox 8 and the other gems in `.vendor/bundle`, each after a check of its sha256 in the `CHECKSUMS` of `Gemfile.lock`
+- `.vendor/bin/puppet`, which runs OpenVox with these gems from any folder
+- the modules of the Forge that `modules.lock.yaml` gives in `.vendor/modules`, each after a check of its sha256
+- this module in `.vendor/modules`, from the package that `puppet-modulebuilder` makes
 
-The trust in a module comes from the sha256 of a reviewed commit, as for the gems and cosign, and not from the Forge at install time.
+This is the most secure way, because the trust comes only from the sha256 of a reviewed commit, as for the tools that the module installs.
+A package of OpenVox from apt needs root access and trusts the repository at install time.
+`gem install` and `puppet module install` take the newest version that the server gives, and the dependencies that it gives.
 A failure keeps the modules of the last install.
-A Rake task does these steps, so that they are the same on Linux and on Windows, without a link and without bash.
-`spec/fixtures/modules` stays for the tests only, and a test checks that `.fixtures.yml` gives the versions of `modules.lock.yaml`.
+
+## Puppet for the user
+
+`puppet` must be on the `PATH`, and Puppet must find the module, so that the line of chade runs, and chade finds the module:
+
+```bash
+echo 'export PATH="<clone>/.vendor/bin:$PATH"' >> ~/.profile
+mkdir -p ~/.puppetlabs/etc/puppet
+printf '[main]\nbasemodulepath = <clone>/.vendor/modules:$codedir/modules\n' >> ~/.puppetlabs/etc/puppet/puppet.conf
+```
+
+On Windows, in PowerShell, the file is `%USERPROFILE%\.puppetlabs\etc\puppet\puppet.conf`, and `;` separates the folders:
+
+```powershell
+[Environment]::SetEnvironmentVariable('Path', "<clone>\.vendor\bin;" + [Environment]::GetEnvironmentVariable('Path', 'User'), 'User')
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.puppetlabs\etc\puppet" | Out-Null
+Add-Content "$env:USERPROFILE\.puppetlabs\etc\puppet\puppet.conf" "[main]`nbasemodulepath = <clone>\.vendor\modules;`$codedir\modules"
+```
+
+`puppet config print modulepath` then gives `<clone>/.vendor/modules`.
+`~/.local/bin` must also come first on the `PATH`, as [the tools](tools.md) say.
 
 ## Run
 
-```bash
-task noop
-task apply
-```
-
-`task noop` shows the changes, and `task apply` does them.
-Each task makes the package of the module again, so a run after `git pull` uses the new code.
-
-`HIERA_CONFIG` gives the data of the machine, which replaces the data of the module:
+chade writes the data of a system in `<store>/<machine>/<system>/provisioning/puppet.yaml`, next to the `hiera.yaml` that reads it, and gives the two lines:
 
 ```bash
-task apply HIERA_CONFIG=<store>/<machine>/hiera.yaml
+puppet apply --noop --hiera_config <store>/<machine>/<system>/provisioning/hiera.yaml -e 'include workstation'
+puppet apply --hiera_config <store>/<machine>/<system>/provisioning/hiera.yaml -e 'include workstation'
 ```
 
-Without `HIERA_CONFIG`, the run uses the data of the module, the role `workstation::role::base`.
+The first line shows the changes, and the second does them.
+Without `--hiera_config`, the run uses the data of the module, the role `workstation::role::base`.
+A run as the user keeps the report at its default place, `~/.puppetlabs/opt/puppet/cache/state/last_run_report.yaml`, which chade reads.
+
+The data of a system gives only the profiles and the versions that differ from the module:
+
+```yaml
+workstation::profiles: [base, security]
+workstation::versions:
+  trivy: "0.76.1"
+  zizmor: "1.30.1"
+```
+
+`workstation::profiles` replaces the role, and the base profile always comes with it, because the other profiles install into its folders.
+A pinned tool takes only a version that the module knows, in `workstation::checksums` of `data/common.yaml`.
+Another version fails before any download, with the versions that the module knows.
+
+## Profiles
+
+Profile      | Tool               | Type   | What the release signs, and the check before the sha256 goes in the module
+-------------|--------------------|--------|------------------------------------------------------------------------------------------------
+`base`       | task               | pinned | A checksum file, not signed, Linux only
+`security`   | trivy              | signed | A Sigstore bundle for each archive, that `cosign verify-blob` checks at install time
+`security`   | grype              | pinned | A checksum file with a Sigstore bundle, checked
+`security`   | osv-scanner        | pinned | A checksum file, not signed, and a SLSA provenance
+`security`   | gitleaks           | pinned | A checksum file, not signed
+`security`   | trufflehog         | pinned | A checksum file with a `.sig` and a certificate, checked
+`security`   | zizmor             | pinned | No checksum file, the digest of GitHub only
+`security`   | poutine            | pinned | A checksum file with a Sigstore bundle, checked, Linux only
+`kubernetes` | kubectl            | pinned | A `.sha256`, a `.sig` and a certificate for each binary, checked
+`kubernetes` | helm               | pinned | A `.sha256sum` and a GPG `.asc` for each archive, not checked
+`kubernetes` | k3d                | pinned | A checksum file, not signed
+`kubernetes` | flux               | pinned | A checksum file with a Sigstore bundle, or a `.sig` and a certificate before 2.10, checked
+`kubernetes` | kubeseal           | pinned | A checksum file, and a `.sig` of each archive with the key `cosign.pub` of the release, checked
+`kubernetes` | kubectl-oidc_login | pinned | A `.sha256` for each archive, not signed, from the release of kubelogin
+`kubernetes` | sops               | pinned | A checksum file with a Sigstore bundle, checked
+`cloud`      | terraform          | pinned | A `SHA256SUMS` with a GPG signature of HashiCorp, checked
+`cloud`      | aztfexport         | pinned | A `SHA256SUMS` with a GPG `.sig`, not checked
+
+Each role also installs cosign, from a sha256 of the module, because `workstation::signed_release` runs it.
+`workstation::role::base` gives the profiles base and security, and `workstation::role::developer` the four profiles.
 
 ## Facts
 
 ```bash
-task facts
+puppet facts show user_home workstation_sha256 --render-as json
 ```
 
-`task facts` shows the facts of the module, such as `workstation_sha256` for `~/.istarci/config.yml`.
+`workstation_sha256` gives the sha256 of gitleaks and trivy, for `~/.istarci/config.yml`.
 
 ## Windows with WSL
 
-WSL and Windows are two machines.
-Each has its clone, its `task install`, its data and its tools:
+WSL and Windows are two systems.
+Each has its clone, its `task install`, its `puppet.conf`, its data and its tools:
 
-Machine | Clone                                     | Tools
+System  | Clone                                     | Tools
 --------|-------------------------------------------|---------------------------
 WSL     | In the home of WSL, for example `~/repos` | `~/.local/bin` of WSL
 Windows | In `%USERPROFILE%`, not in `\\wsl$`       | `%USERPROFILE%\.local\bin`
 
 A clone of WSL does not run on Windows, because the gems of `.vendor` are built for Linux.
+The lines of chade for Windows name the store with its path for Windows, `\\wsl.localhost\<distribution>\...`.
 
-## For chade
+## Development
 
-chade gives the command, and does not run it:
+`task noop` and `task apply` build the module again from the clone before each run, so a change of the code is in the next run, with the data of the module or `HIERA_CONFIG=<file>`.
+With the `basemodulepath` above, `puppet apply` and chade also use the module of the last `task noop`, `task apply` or `task install`.
+
+## From a release
+
+Each version of `metadata.json` that goes to `main` becomes a GitHub release, with the package that `task build` makes, its Sigstore bundle and its sha256.
+The signature comes from the reusable workflow of github-workflow-parts, for the `main` branch of this repository:
 
 ```bash
-task --dir <clone> noop HIERA_CONFIG=<store>/<machine>/hiera.yaml
+version=<version>
+package=devpro-workstation-${version}.tar.gz
+curl -fsSLO "https://github.com/devpro/puppet-workstation/releases/download/v${version}/${package}"
+curl -fsSLO "https://github.com/devpro/puppet-workstation/releases/download/v${version}/${package}.sigstore.json"
+cosign verify-blob --bundle "${package}.sigstore.json" \
+  --certificate-identity-regexp '^https://github\.com/devpro/github-workflow-parts/\.github/workflows/reusable-puppet-publication\.yml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-github-workflow-repository devpro/puppet-workstation \
+  --certificate-github-workflow-ref refs/heads/main \
+  "${package}"
 ```
 
-chade reads the last report in `~/.puppetlabs`, so a run as the user keeps the folders of Puppet at their default place.
+The package has no modules of the Forge and no gems, so the clone of the tag stays the way to install.
 
 ## Later
 
 The module goes to the Forge, as `devpro-workstation`.
-`puppet module install devpro-workstation` then replaces the clone, and `task install` stays for the contributors.

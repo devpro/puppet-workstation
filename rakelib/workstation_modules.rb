@@ -57,6 +57,14 @@ class WorkstationModules
     end
   end
 
+  # builds the package of a release, and writes its sha256 in the form of sha256sum, so that sha256sum --check reads it
+  def package(dir = File.join(root, 'pkg'))
+    require 'puppet/modulebuilder'
+    file = Puppet::Modulebuilder::Builder.new(root, dir).build
+    File.write("#{file}.sha256", "#{Digest::SHA256.file(file).hexdigest}  #{File.basename(file)}\n")
+    file
+  end
+
   # raises when the file is not the one of the lock file, so that Puppet never reads it
   def verify(file, sha256)
     actual = Digest::SHA256.file(file).hexdigest

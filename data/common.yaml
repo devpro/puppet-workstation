@@ -8,11 +8,30 @@ workstation::role: workstation::role::base
 
 workstation::bin_dir: "%{facts.user_home}/.local/bin"
 workstation::cache_dir: "%{facts.user_home}/.cache/workstation"
+# gives the version of each tool, signed or pinned, so that the data of a machine changes a version with one line
 workstation::versions:
   trivy: "0.76.2"
+  task: "3.54.0"
+  grype: "0.122.1"
+  osv-scanner: "2.7.1"
+  gitleaks: "8.30.1"
+  trufflehog: "3.100.1"
+  zizmor: "1.33.1"
+  poutine: "1.1.6"
+  kubectl: "1.37.3"
+  helm: "3.22.1"
+  k3d: "5.9.0"
+  flux: "2.10.1"
+  kubeseal: "0.41.2"
+  kubectl-oidc_login: "1.36.5"
+  sops: "3.13.3"
+  terraform: "1.17.2"
+  aztfexport: "0.21.0"
 
 workstation::profile::base::bin_dir: "%{alias('workstation::bin_dir')}"
 workstation::profile::base::cache_dir: "%{alias('workstation::cache_dir')}"
+workstation::profile::base::versions: "%{alias('workstation::versions')}"
+workstation::profile::base::checksums: "%{alias('workstation::checksums')}"
 
 # gives cosign a version and the sha256 of each binary in a reviewed commit, so that GitHub at install time decides nothing
 workstation::cosign::bin_dir: "%{alias('workstation::bin_dir')}"
@@ -25,3 +44,290 @@ workstation::cosign::sha256:
 workstation::profile::security::bin_dir: "%{alias('workstation::bin_dir')}"
 workstation::profile::security::cache_dir: "%{alias('workstation::cache_dir')}"
 workstation::profile::security::trivy_version: "%{lookup('workstation::versions.trivy')}"
+workstation::profile::security::versions: "%{alias('workstation::versions')}"
+workstation::profile::security::checksums: "%{alias('workstation::checksums')}"
+
+workstation::profile::kubernetes::bin_dir: "%{alias('workstation::bin_dir')}"
+workstation::profile::kubernetes::cache_dir: "%{alias('workstation::cache_dir')}"
+workstation::profile::kubernetes::versions: "%{alias('workstation::versions')}"
+workstation::profile::kubernetes::checksums: "%{alias('workstation::checksums')}"
+
+workstation::profile::cloud::bin_dir: "%{alias('workstation::bin_dir')}"
+workstation::profile::cloud::cache_dir: "%{alias('workstation::cache_dir')}"
+workstation::profile::cloud::versions: "%{alias('workstation::versions')}"
+workstation::profile::cloud::checksums: "%{alias('workstation::checksums')}"
+
+# gives the sha256 of each asset of each version in a reviewed commit, so that the data of a machine chooses only a version that the module knows
+workstation::checksums:
+  task:
+    "3.54.0":
+      linux-amd64: 680859dbb4d881a9c72d4d9a8f510825450849af8567deacd7302c01124416fb
+      linux-arm64: d7189d439d4a6058e39e1b2acd7c8b27acd4856691b408f23b242e4294e1df5b
+  grype:
+    "0.122.1":
+      linux-amd64: f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538
+      linux-arm64: 819e5be3d9516432fedb7b6b56df7306c3a16607606dfc05826eefbb00e471da
+      windows-amd64: 24e19d6378782d2da343b80c632e342bcdd3bd1bf44e415a0ff81cf85ce1043a
+  osv-scanner:
+    "2.7.1":
+      linux-amd64: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
+      linux-arm64: 983d22fbad9724514e3fcc6acc83b5fa64c5ffa6b0d9f510028f22c1b223ff81
+      windows-amd64: 7121dcf420aefbbf89a7f0050c4d3094e079ff93afd334dfc96f16b02ec85800
+  gitleaks:
+    "8.30.1":
+      linux-amd64: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+      linux-arm64: e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
+      windows-amd64: d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e
+  trufflehog:
+    "3.100.1":
+      linux-amd64: b2460688116f29ce33f1afe16d14fef3fa3db928e74ba55a6c9fed392c60ad69
+      linux-arm64: 017b4f2124199c164579caff85c07839be1c79f6e5908b0f1dd3bccc775c6452
+      windows-amd64: c09bf4660d3d38adb270932bb5cd58ee572867b315cf70dccfe3d217654016ea
+    "3.97.9":
+      linux-amd64: 40377e6572495412fb9ba0bc21c9401f73b72f1d2afd11b9931bc4a5ed622866
+      linux-arm64: 372c568695d49e53517075b5f74d1ee9a19053f13661d689c7928ee1fc27d705
+      windows-amd64: 7436c13a12f378738db1b65803b00fa3b816db3dc28084e52b9a377c6b12901d
+  zizmor:
+    "1.33.1":
+      linux-amd64: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+      linux-arm64: aa487c792a7cbbe86e4f8dccd3b66de33b3b51813c090aaa0842d7ea08a3fc35
+      windows-amd64: f02ebeedf651da468b4de19d31f0609050af74e11be41dc46d82e355cf44f68b
+    "1.30.1":
+      linux-amd64: e65324f4430c2717591937edcec90ccbefaf14c174f8ec9415e03ca875b46e1a
+      linux-arm64: 7ff1dce33bdd18fd2a4affe63bdd47efcccca97b2cec1c1863ec26e9e2647540
+      windows-amd64: b183b1e996eddfab9659f1e9b46e059f1ef1cf984a1f14e5da09f7876a4b3a1c
+  poutine:
+    "1.1.6":
+      linux-amd64: abde716599a65608b023a69ed9316e5f083a7bca48612151c2720835883757ea
+      linux-arm64: 460c90300c6329106b551c150682d12e457365f6436a6cbbd08fe79eb9a98131
+  kubectl:
+    "1.37.3":
+      linux-amd64: 9a1b55af2795b25dd288dbef62387db9b5530087ab918d28c6ad067f2e3cb07c
+      linux-arm64: da160b41491cc5c5e575d78bb665810fb900f70fad666d834094b24ec56d304f
+      windows-amd64: 98ee2ce86421b2e2ff24b4d3c081883487694371b8ca2e40e125f413677a5337
+    "1.34.1":
+      linux-amd64: 7721f265e18709862655affba5343e85e1980639395d5754473dafaadcaa69e3
+      linux-arm64: 420e6110e3ba7ee5a3927b5af868d18df17aae36b720529ffa4e9e945aa95450
+      windows-amd64: d118a8ddb0de15ff230189c85f5157e752405eb0ae8fa680d284de094c9a20f0
+  helm:
+    "3.22.1":
+      linux-amd64: 896cf63684a42a723d61c980369d6e588330927deb13676ca0d85006dd6da0ea
+      linux-arm64: 4c29e286b279d170fa048ddfc3e4e83dcd069ca9c52102766ba672d7149e694d
+      windows-amd64: 32ce9f4509b81782c9740898c43946e1f97c4d93ec5d10222c9b6eeec21ea043
+    "3.19.0":
+      linux-amd64: a7f81ce08007091b86d8bd696eb4d86b8d0f2e1b9f6c714be62f82f96a594496
+      linux-arm64: 440cf7add0aee27ebc93fada965523c1dc2e0ab340d4348da2215737fc0d76ad
+      windows-amd64: 6488630c2e5d5945ed990fa02fd9e99f9c6792cdbcd79eb264b6cfb90179d2d1
+  k3d:
+    "5.9.0":
+      linux-amd64: 06d8f25bc3a971c4eb29e0ff08429b180402db0f4dec838c9eac427e296800a0
+      linux-arm64: 03cde5cf23e6e8e67de5a039ecf26e5b85aca82fba3e5d13dadf904cd218a250
+      windows-amd64: 49d0b9c796f5b8ba6f58a1dd5469e8b7b34bf9b6ce9078633eedb2789680a034
+    "5.8.3":
+      linux-amd64: dbaa79a76ace7f4ca230a1ff41dc7d8a5036a8ad0309e9c54f9bf3836dbe853e
+      linux-arm64: 0b8110f2229631af7402fb828259330985918b08fefd38b7f1b788a1c8687216
+      windows-amd64: 655d2aadcb1f0a0dd196c5cbc564687ba945a9547c8e82c9fc532051fb260e22
+  flux:
+    "2.10.1":
+      linux-amd64: 967365ff84aabc97871827ff33713ef0c09f62dd83c18759e3a5e39adcea9285
+      linux-arm64: da18ddb25c9614405d9e2f13ad014fd660bfcbe7218674cabf9325db73f811e2
+      windows-amd64: acb91b95222166bf0f2f62f81ea0bbbe7f271732700f5db164de306dd4efbdf3
+    "2.9.2":
+      linux-amd64: 4092b367fd060097976fb7261601f79420ecf7266328417dfd8dfee27de0e6a3
+      linux-arm64: 665bfe5aeb843faf907e7f77250c31840499ff2dc65a64c2479409e3728748d1
+      windows-amd64: eceaddf7782ae5959e37d1d3620a70c68ef834ad1107ba6d9049a58c088a566c
+  kubeseal:
+    "0.41.2":
+      linux-amd64: 666b5db6788ad1dedb56e2d97064e1cc3779aa77bbd6f4b56b62beeb1941ed79
+      linux-arm64: 8a73c0b252f6c0e8752a7a749da51f55a6e99dc5603e3bd29ed3c00ff9e82db2
+      windows-amd64: 024375f645364b45fd543468885ed2b589fd3d04c721026e136605cebce58a3c
+    "0.36.1":
+      linux-amd64: 1c47a0042be8d79e13261073d58c717611efd999d6af71d07a07010580dc40c6
+      linux-arm64: 568094081b77b14db9990c681e7fd78ed51eecf0d16274a6bf6c2fb3f76f64e9
+      windows-amd64: f9bc1b34c6162ebf3d8153a574ca9fa894732b230898c2d47807e14c15ac0de5
+  kubectl-oidc_login:
+    "1.36.5":
+      linux-amd64: 7be27e33aa15ff05c951037e504c45714581f84e7e261a70cb6707bc7e3138c4
+      linux-arm64: eef816d4e64feb5df1fe7a0bb2034f720943a6ea9b41e643bacd458b5ff74245
+      windows-amd64: 6ea99307bafa4353655bfacae7557e3307c031fa8f5d7815c2ffe93a088fdaba
+    "1.36.0":
+      linux-amd64: a344f42be911dd681da8956234e37d8dd4edc48fd332d86c9de8d59d095d0eca
+      linux-arm64: a0cb7ab0e67e5cc4acdcc4db31bd2e93f7f6831a3bd5da6143e3174c610852df
+      windows-amd64: 05523391f589b117d9d4f74302db4643d77fb0fddc07541968ec339f5538986f
+  sops:
+    "3.13.3":
+      linux-amd64: e5bec3346a873ae91d871550f3e698c1aad962aff462a080e40f25fde17fef6b
+      linux-arm64: 53b0abacd38ef1b12a66d6c100956691b9cefce018d91f81e73ddf7438b94d77
+      windows-amd64: a4a9a398858fe8b2ef72d9686d930bf7c5cece9be74ad83ac3b53cfdd70e6b1c
+    "3.13.2":
+      linux-amd64: 154dfe4cd70554bdd82b98e4cd4acf191d43d01ead6f00a73477aa44c4ac42ef
+      linux-arm64: 78abf2e15c86250a1553ae6f53aba96be6b2a8126f160b1534959add3467ad76
+      windows-amd64: cb6fec76e23cb4ac56771ac38472b0fe1ba79a849bf2200aeda7c9467a045b7b
+  terraform:
+    "1.17.2":
+      linux-amd64: e6f16b2f0b137ee5729caa8c4e79a3bae4ee261acd198a1fcfa8584a6296605b
+      linux-arm64: 858e08c181a76b6b223e8c767a8e983922eebe2d062db949a2de66ce040c368c
+      windows-amd64: 2244b7a379ea8c4b224a2eab411b7288f41ef36316fca27ae4b51b1cf2a53024
+  aztfexport:
+    "0.21.0":
+      linux-amd64: 88ce270f6d7ccc9d2ad8a40ca57c1f8b3fd88a56feb0624dcce6f9a18bd74d25
+      linux-arm64: 5dffd0f7cebf133ee9b266f091af6be9f54c7dce47fe0250bbcfc439e39aa40f
+      windows-amd64: 81e08a53ca18a1e35a00da0e0209259cc2ad678bf61384e03dece7b908adc0e0
+    "0.19.0":
+      linux-amd64: e32c8d1fee86fd9adede49bfb699d2253d8a555c3ae0994e4a31a7f58dc58d7b
+      linux-arm64: 83322561bba357791dfb721452fd70e11efca8825bfa76174a69c000af183c68
+      windows-amd64: 3af58b21d56f21e0b470e6cd97c4209ec64ee132d3568980d63c3078e4cf53ec
+
+# gives the asset of each platform of each release, with {version} where the URL has the version
+workstation::profile::base::releases:
+  # gives no asset for Windows, because Windows cannot replace task.exe while task runs Puppet
+  task:
+    linux-amd64:
+      url: https://github.com/go-task/task/releases/download/v{version}/task_linux_amd64.tar.gz
+      member: task
+    linux-arm64:
+      url: https://github.com/go-task/task/releases/download/v{version}/task_linux_arm64.tar.gz
+      member: task
+
+workstation::profile::security::releases:
+  grype:
+    linux-amd64:
+      url: https://github.com/anchore/grype/releases/download/v{version}/grype_{version}_linux_amd64.tar.gz
+      member: grype
+    linux-arm64:
+      url: https://github.com/anchore/grype/releases/download/v{version}/grype_{version}_linux_arm64.tar.gz
+      member: grype
+    windows-amd64:
+      url: https://github.com/anchore/grype/releases/download/v{version}/grype_{version}_windows_amd64.zip
+      member: grype.exe
+  osv-scanner:
+    linux-amd64:
+      url: https://github.com/google/osv-scanner/releases/download/v{version}/osv-scanner_linux_amd64
+    linux-arm64:
+      url: https://github.com/google/osv-scanner/releases/download/v{version}/osv-scanner_linux_arm64
+    windows-amd64:
+      url: https://github.com/google/osv-scanner/releases/download/v{version}/osv-scanner_windows_amd64.exe
+  gitleaks:
+    linux-amd64:
+      url: https://github.com/gitleaks/gitleaks/releases/download/v{version}/gitleaks_{version}_linux_x64.tar.gz
+      member: gitleaks
+    linux-arm64:
+      url: https://github.com/gitleaks/gitleaks/releases/download/v{version}/gitleaks_{version}_linux_arm64.tar.gz
+      member: gitleaks
+    windows-amd64:
+      url: https://github.com/gitleaks/gitleaks/releases/download/v{version}/gitleaks_{version}_windows_x64.zip
+      member: gitleaks.exe
+  trufflehog:
+    linux-amd64:
+      url: https://github.com/trufflesecurity/trufflehog/releases/download/v{version}/trufflehog_{version}_linux_amd64.tar.gz
+      member: trufflehog
+    linux-arm64:
+      url: https://github.com/trufflesecurity/trufflehog/releases/download/v{version}/trufflehog_{version}_linux_arm64.tar.gz
+      member: trufflehog
+    windows-amd64:
+      url: https://github.com/trufflesecurity/trufflehog/releases/download/v{version}/trufflehog_{version}_windows_amd64.tar.gz
+      member: trufflehog.exe
+  zizmor:
+    linux-amd64:
+      url: https://github.com/zizmorcore/zizmor/releases/download/v{version}/zizmor-x86_64-unknown-linux-gnu.tar.gz
+      member: zizmor
+    linux-arm64:
+      url: https://github.com/zizmorcore/zizmor/releases/download/v{version}/zizmor-aarch64-unknown-linux-gnu.tar.gz
+      member: zizmor
+    windows-amd64:
+      url: https://github.com/zizmorcore/zizmor/releases/download/v{version}/zizmor-x86_64-pc-windows-msvc.zip
+      member: zizmor.exe
+  # gives no asset for Windows, because poutine has no release for it
+  poutine:
+    linux-amd64:
+      url: https://github.com/boostsecurityio/poutine/releases/download/v{version}/poutine_Linux_x86_64.tar.gz
+      member: poutine
+    linux-arm64:
+      url: https://github.com/boostsecurityio/poutine/releases/download/v{version}/poutine_Linux_arm64.tar.gz
+      member: poutine
+
+workstation::profile::kubernetes::releases:
+  kubectl:
+    linux-amd64:
+      url: https://dl.k8s.io/release/v{version}/bin/linux/amd64/kubectl
+    linux-arm64:
+      url: https://dl.k8s.io/release/v{version}/bin/linux/arm64/kubectl
+    windows-amd64:
+      url: https://dl.k8s.io/release/v{version}/bin/windows/amd64/kubectl.exe
+  helm:
+    linux-amd64:
+      url: https://get.helm.sh/helm-v{version}-linux-amd64.tar.gz
+      member: linux-amd64/helm
+    linux-arm64:
+      url: https://get.helm.sh/helm-v{version}-linux-arm64.tar.gz
+      member: linux-arm64/helm
+    windows-amd64:
+      url: https://get.helm.sh/helm-v{version}-windows-amd64.zip
+      member: windows-amd64/helm.exe
+  k3d:
+    linux-amd64:
+      url: https://github.com/k3d-io/k3d/releases/download/v{version}/k3d-linux-amd64
+    linux-arm64:
+      url: https://github.com/k3d-io/k3d/releases/download/v{version}/k3d-linux-arm64
+    windows-amd64:
+      url: https://github.com/k3d-io/k3d/releases/download/v{version}/k3d-windows-amd64.exe
+  flux:
+    linux-amd64:
+      url: https://github.com/fluxcd/flux2/releases/download/v{version}/flux_{version}_linux_amd64.tar.gz
+      member: flux
+    linux-arm64:
+      url: https://github.com/fluxcd/flux2/releases/download/v{version}/flux_{version}_linux_arm64.tar.gz
+      member: flux
+    windows-amd64:
+      url: https://github.com/fluxcd/flux2/releases/download/v{version}/flux_{version}_windows_amd64.zip
+      member: flux.exe
+  kubeseal:
+    linux-amd64:
+      url: https://github.com/bitnami-labs/sealed-secrets/releases/download/v{version}/kubeseal-{version}-linux-amd64.tar.gz
+      member: kubeseal
+    linux-arm64:
+      url: https://github.com/bitnami-labs/sealed-secrets/releases/download/v{version}/kubeseal-{version}-linux-arm64.tar.gz
+      member: kubeseal
+    windows-amd64:
+      url: https://github.com/bitnami-labs/sealed-secrets/releases/download/v{version}/kubeseal-{version}-windows-amd64.tar.gz
+      member: kubeseal.exe
+  # installs kubelogin with the name of a plugin of kubectl, so that kubectl oidc-login runs it
+  kubectl-oidc_login:
+    linux-amd64:
+      url: https://github.com/int128/kubelogin/releases/download/v{version}/kubelogin_linux_amd64.zip
+      member: kubelogin
+    linux-arm64:
+      url: https://github.com/int128/kubelogin/releases/download/v{version}/kubelogin_linux_arm64.zip
+      member: kubelogin
+    windows-amd64:
+      url: https://github.com/int128/kubelogin/releases/download/v{version}/kubelogin_windows_amd64.zip
+      member: kubelogin.exe
+  sops:
+    linux-amd64:
+      url: https://github.com/getsops/sops/releases/download/v{version}/sops-v{version}.linux.amd64
+    linux-arm64:
+      url: https://github.com/getsops/sops/releases/download/v{version}/sops-v{version}.linux.arm64
+    windows-amd64:
+      url: https://github.com/getsops/sops/releases/download/v{version}/sops-v{version}.amd64.exe
+
+workstation::profile::cloud::releases:
+  terraform:
+    linux-amd64:
+      url: https://releases.hashicorp.com/terraform/{version}/terraform_{version}_linux_amd64.zip
+      member: terraform
+    linux-arm64:
+      url: https://releases.hashicorp.com/terraform/{version}/terraform_{version}_linux_arm64.zip
+      member: terraform
+    windows-amd64:
+      url: https://releases.hashicorp.com/terraform/{version}/terraform_{version}_windows_amd64.zip
+      member: terraform.exe
+  aztfexport:
+    linux-amd64:
+      url: https://github.com/Azure/aztfexport/releases/download/v{version}/aztfexport_v{version}_linux_amd64.zip
+      member: aztfexport
+    linux-arm64:
+      url: https://github.com/Azure/aztfexport/releases/download/v{version}/aztfexport_v{version}_linux_arm64.zip
+      member: aztfexport
+    windows-amd64:
+      url: https://github.com/Azure/aztfexport/releases/download/v{version}/aztfexport_v{version}_windows_amd64.zip
+      member: aztfexport.exe

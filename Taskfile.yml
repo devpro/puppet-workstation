@@ -12,11 +12,20 @@ tasks:
     cmds:
       - task --list
 
+  # writes the folder of the gems in .bundle/config too, so that .vendor/bin/puppet finds the gems outside of a task
   install:
-    desc: Install the gems of Gemfile.lock and the modules of modules.lock.yaml, after a check of their checksums
+    desc: Install the gems of Gemfile.lock and the modules of modules.lock.yaml, after a check of their checksums, and .vendor/bin/puppet
     cmds:
+      - bundle config set --local path .vendor/bundle
+      - bundle config set --local bin .vendor/bin
       - bundle install
+      - bundle binstubs openvox --all-platforms --force
       - bundle exec rake modules:install
+
+  build:
+    desc: Build the package of the module in pkg, with its sha256, as a release gives it
+    cmds:
+      - bundle exec rake modules:package
 
   lint:
     desc: Run puppet-lint and RuboCop
