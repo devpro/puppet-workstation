@@ -2,7 +2,7 @@
 
 require 'voxpupuli/acceptance/spec_helper_acceptance'
 
-Dir[File.join(__dir__, 'support', 'acceptance', '**', '*.rb')].each { |file| require file }
+Dir[File.join(__dir__, 'support', 'acceptance', '**', '*.rb')].sort.each { |file| require file }
 
 configure_beaker(modules: :metadata) do |host|
   # creates the user that runs Puppet, because the module manages only what this user owns

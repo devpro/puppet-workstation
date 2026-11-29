@@ -3,12 +3,23 @@
 require 'spec_helper_acceptance'
 
 describe 'workstation::signed_release' do
-  bin_dir = WorkstationAcceptance::BIN_DIR
-  home = WorkstationAcceptance::HOME
-  # gives the files of the cache and of the failure cases, from the first run of the role
-  release = "#{home}/.cache/workstation/trivy/0.76.2"
-  files = "#{home}/files"
-  archive = 'trivy_0.76.2_Linux-64bit.tar.gz'
+  def bin_dir
+    WorkstationAcceptance::BIN_DIR
+  end
+
+  # gives the cache of the first run of the role, which the failure cases copy
+  def release
+    "#{WorkstationAcceptance::HOME}/.cache/workstation/trivy/0.76.2"
+  end
+
+  # gives the files of the failure cases
+  def files
+    "#{WorkstationAcceptance::HOME}/files"
+  end
+
+  def archive
+    'trivy_0.76.2_Linux-64bit.tar.gz'
+  end
 
   context 'with the role of the data' do
     apt_trivy = nil
@@ -40,7 +51,7 @@ describe 'workstation::signed_release' do
       expect(sha256_of('/usr/bin/trivy')).to eq(apt_trivy)
     end
 
-    describe file("#{bin_dir}/trivy") do
+    describe file("#{WorkstationAcceptance::BIN_DIR}/trivy") do
       it { is_expected.to be_file }
       it { is_expected.to be_owned_by WorkstationAcceptance::USER }
       it { is_expected.to be_mode 755 }
@@ -48,7 +59,9 @@ describe 'workstation::signed_release' do
   end
 
   context 'with a version in the data of the machine' do
-    machine = "#{home}/machine"
+    def machine
+      "#{WorkstationAcceptance::HOME}/machine"
+    end
 
     before(:all) do
       on_user("mkdir -p #{machine}")
@@ -81,9 +94,9 @@ describe 'workstation::signed_release' do
   end
 
   context 'when a step fails' do
-    verify = 'Notice: /Stage[main]/Main/Workstation::Signed_release[trivy]/Exec[verify trivy 0.76.2]/returns: Error: failed to verify'
-    identity = '^https://github\.com/aquasecurity/trivy/\.github/workflows/'
-    issuer = 'https://token.actions.githubusercontent.com'
+    let(:verify) { 'Notice: /Stage[main]/Main/Workstation::Signed_release[trivy]/Exec[verify trivy 0.76.2]/returns: Error: failed to verify' }
+    let(:identity) { '^https://github\.com/aquasecurity/trivy/\.github/workflows/' }
+    let(:issuer) { 'https://token.actions.githubusercontent.com' }
 
     # serves the release of the cache as local files, and next to its bundle an archive that the bundle does not sign
     before(:all) do
@@ -99,16 +112,14 @@ describe 'workstation::signed_release' do
     end
 
     # applies a manifest that must fail with a new cache, so that every step of the chain runs
-    # rubocop:disable Metrics/AbcSize
     def expect_failure(manifest, expected)
-      binaries = on(default, "sha256sum #{WorkstationAcceptance::BIN_DIR}/trivy #{WorkstationAcceptance::BIN_DIR}/cosign").stdout
+      binaries = on(default, "sha256sum #{bin_dir}/trivy #{bin_dir}/cosign").stdout
       cache = user_temp_dir
       result = apply_as_user(manifest, expect_failures: true, facts: { test_cache_dir: cache })
       expect(result.output.lines.map(&:chomp)).to include(format(expected, cache: cache))
-      expect(on(default, "sha256sum #{WorkstationAcceptance::BIN_DIR}/trivy #{WorkstationAcceptance::BIN_DIR}/cosign").stdout).to eq(binaries)
+      expect(on(default, "sha256sum #{bin_dir}/trivy #{bin_dir}/cosign").stdout).to eq(binaries)
       result
     end
-    # rubocop:enable Metrics/AbcSize
 
     # gives a release that differs from the one of the profile only by its URL, identity or issuer
     def release_manifest(url, identity, issuer)
