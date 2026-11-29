@@ -106,8 +106,11 @@ describe 'workstation::signed_release' do
     end
   end
 
+  # uses the facts of the machine that runs the tests, because the check reads its disk,
+  # and rspec-puppet reads a path as one of the operating system of the facts
   context 'in a dry run after the extraction' do
-    let(:facts) { on_supported_os['ubuntu-24.04-x86_64'].merge(user_home: home) }
+    let(:windows) { Gem.win_platform? }
+    let(:facts) { on_supported_os[windows ? 'windows-11-x86_64' : 'ubuntu-24.04-x86_64'].merge(user_home: home) }
     let(:home) { Dir.mktmpdir('home') }
 
     before do
@@ -118,7 +121,7 @@ describe 'workstation::signed_release' do
 
     after { FileUtils.rm_rf(home) }
 
-    it { is_expected.to contain_file("#{home}/.local/bin/trivy").with(source: extracted) }
+    it { is_expected.to contain_file("#{home}/.local/bin/#{File.basename(extracted)}").with(source: windows ? "file:///#{extracted}" : extracted) }
   end
 
   context 'with a version that leaves the cache' do
