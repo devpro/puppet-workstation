@@ -396,6 +396,7 @@ PLATFORMS
   x86_64-linux-gnu
 
 DEPENDENCIES
+  ffi (~> 1.17)
   json (~> 2.21)
   openvox (~> 8.34)
   voxpupuli-acceptance (~> 4.4)
