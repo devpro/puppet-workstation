@@ -1,0 +1,29 @@
+name: PKG
+# title: Continuous Delivery publishes the package of the module as a GitHub release, with its Sigstore bundle and its sha256.
+# comments: a version that is already released is skipped, so a release needs a new version in metadata.json
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: {}
+
+concurrency:
+  group: pkg-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish
+    # creates the release, signs the package with the OIDC token of the run, and attests its provenance
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    # TODO: pins the commit of github-workflow-parts that adds reusable-puppet-publication.yml, in the two places
+    uses: devpro/github-workflow-parts/.github/workflows/reusable-puppet-publication.yml@main
+    with:
+      workflow-parts-version: main
