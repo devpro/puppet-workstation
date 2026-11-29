@@ -24,12 +24,24 @@ The `~/.profile` of Ubuntu adds it at the next login, when the folder exists.
 ## Windows
 
 Tool          | Use                                                | Installation
---------------|----------------------------------------------------|------------------------------------------------------
+--------------|----------------------------------------------------|-----------------------------------------------------------------------------------
 Git           | Clones the repository and the modules of the tests | `winget install --id Git.Git`
 tar           | Extracts the archive of a release                  | Installed with Windows, in `C:\Windows\System32`
 Ruby 3.2      | Runs OpenVox, the checks and the tests             | `winget install RubyInstallerTeam.RubyWithDevKit.3.2`
 Bundler 4.1.1 | Installs the gems of `Gemfile.lock`                | `gem install bundler -v 4.1.1`, in a new terminal
 Task          | Runs the tasks of `Taskfile.yml`                   | `winget install --id Task.Task`
+libffi        | Builds fiddle, a gem that OpenVox needs            | `ridk exec bash -lc 'pacman -S --needed --noconfirm mingw-w64-ucrt-x86_64-libffi'`
+
+libffi is an MSYS2 package of the Ruby DevKit.
+Without it, each `bundle install` asks pacman to install it in the folder of Ruby.
+Install it one time, in a terminal of Windows:
+
+```bat
+ridk exec bash -lc 'pacman -S --needed --noconfirm mingw-w64-ucrt-x86_64-libffi'
+```
+
+The first login shell of MSYS2, `bash -l`, also makes the first setup of MSYS2 and the keyring that pacman needs, so the first run is longer.
+pacman then checks the keys and the integrity of the package before the installation.
 
 `%USERPROFILE%\.local\bin` must come first on the `Path` of the user, before the folders of winget, so that the tools of Puppet replace the copies of winget:
 

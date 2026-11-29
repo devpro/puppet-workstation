@@ -35,6 +35,14 @@ A privileged container with systemd, the default of Beaker, replaces the entries
 `task acceptance` removes its container and its image, and keeps `amd64/ubuntu:24.04`.
 A run that stops before the end can leave them, which `docker ps -a --filter name=beaker` shows.
 
+## Windows
+
+`task windows` runs `scripts/check_windows.sh` from WSL, with the Ruby, Bundler and tar of Windows, before a push.
+It copies the files of the clone under `%TEMP%`, downloads Task after a check of its sha256, and runs `task install`, `task test`, `task noop`, `task apply` two times, `trivy.exe --version` and `task facts`.
+`HOME`, `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `TEMP` and `TMP` point into that folder, which the script removes at the end.
+It stops before a run when libffi of [the tools](docs/tools.md) is missing, and fails when the profile, the folder of Ruby or `C:\ProgramData` changed.
+The CI runs the same checks on Windows Server 2025, without the tasks.
+
 ## Reference
 
 `REFERENCE.md` comes from the comments of the code, with `task reference`, and `task check` fails when it is not up to date.

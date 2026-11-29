@@ -40,6 +40,11 @@ tasks:
     cmds:
       - bundle exec rake beaker
 
+  windows:
+    desc: Run from WSL the tasks of docs/usage.md on Windows, in a temporary folder, then check that Windows is as it was
+    cmds:
+      - scripts/check_windows.sh
+
   reference:
     desc: Generate REFERENCE.md from the comments of the code, which rake validate checks
     cmds:

@@ -1,7 +1,7 @@
 # puppet-workstation
 
 Puppet module to manage a workstation, on Ubuntu and on Windows.
-The CI applies the examples on Ubuntu 24.04 and on Windows Server 2025, and a run on a Windows 11 desktop is not checked yet.
+The CI applies the examples on Ubuntu 24.04 and on Windows Server 2025, and `task windows` runs the tasks on a Windows 11 desktop, from WSL.
 
 ## Design
 
