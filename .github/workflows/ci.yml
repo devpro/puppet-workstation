@@ -19,11 +19,19 @@ permissions:
 jobs:
   markup-lint:
     name: Markup
-    uses: devpro/github-workflow-parts/.github/workflows/reusable-markup-lint.yml@595cf617887718e0ae843172cacdd4aa193f9259
+    uses: devpro/github-workflow-parts/.github/workflows/reusable-markup-lint.yml@01dcfa8671ebbb20e0f0f3d642f574dc246cef58
 
   quality:
     name: Quality
-    uses: devpro/github-workflow-parts/.github/workflows/reusable-puppet-quality.yml@595cf617887718e0ae843172cacdd4aa193f9259
+    uses: devpro/github-workflow-parts/.github/workflows/reusable-puppet-quality.yml@01dcfa8671ebbb20e0f0f3d642f574dc246cef58
     with:
       acceptance-enabled: true
-      workflow-parts-version: 595cf617887718e0ae843172cacdd4aa193f9259
+      workflow-parts-version: 01dcfa8671ebbb20e0f0f3d642f574dc246cef58
+      # analyses only where SONAR_HOST_URL gives a Sonar server, such as the local SonarQube of IstarCI, because this module has no SonarCloud project
+      sonar-enabled: ${{ vars.SONAR_HOST_URL != '' }}
+      sonar-host-url: ${{ vars.SONAR_HOST_URL }}
+      sonar-organization: ${{ vars.SONAR_ORGANIZATION }}
+      sonar-project-key: puppet-workstation
+      sonar-project-name: puppet-workstation
+    secrets:
+      sonar-token: ${{ secrets.SONAR_TOKEN }}
