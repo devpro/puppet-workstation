@@ -18,3 +18,12 @@ namespace :modules do
     WorkstationModules.new(File.expand_path('..', __dir__)).refresh
   end
 end
+
+namespace :checksums do
+  desc 'Print the sha256 of the binary in each archive that workstation::binary_checksums lacks, after a check of the sha256 of the archive'
+  task :binaries do
+    require_relative 'workstation_binaries'
+    found = WorkstationBinaries.new(File.expand_path('..', __dir__)).compute
+    puts({ WorkstationBinaries::BINARIES => found }.to_yaml)
+  end
+end

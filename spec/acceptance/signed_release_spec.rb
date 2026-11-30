@@ -42,9 +42,25 @@ describe 'workstation::signed_release' do
       expect(on_user("#{bin_dir}/cosign version").output).to match(%r{^GitVersion:\s+v3\.1\.6$})
     end
 
-    it 'gives the sha256 of trivy in a fact' do
-      fact = on_user("/opt/puppetlabs/bin/puppet facts show workstation_sha256 --modulepath #{WorkstationAcceptance::MODULE_PATH}")
-      expect(fact.stdout).to include(%("trivy": "#{sha256_of("#{bin_dir}/trivy")}"))
+    it 'gives in a fact the version and the sha256 of the data for each tool that IstarCI pins' do
+      expected = %w[gitleaks trivy zizmor poutine].to_h do |tool|
+        version = module_data.dig('workstation::versions', tool)
+        [tool, { 'version' => version, 'sha256' => module_data.dig('workstation::binary_checksums', tool, version, 'linux-amd64') }]
+      end
+      expect(sha256_fact).to eq(expected)
+    end
+
+    it 'marks in the fact a binary that changed, then replaces it, and the binary of the cache, with the binaries of the data' do
+      tools = { 'trivy' => '0.76.2', 'zizmor' => '1.33.1' }
+      paths = tools.flat_map { |tool, version| ["#{WorkstationAcceptance::HOME}/.cache/workstation/#{tool}/#{version}/extract/#{tool}", "#{bin_dir}/#{tool}"] }
+      on_user(paths.map { |path| "printf '#!/bin/sh\\necho tampered\\n' > #{path}" }.join(' && '))
+      tampered = sha256_of("#{bin_dir}/zizmor")
+      expect(sha256_fact.values_at('trivy', 'zizmor')).to eq([{ 'untrusted' => tampered }, { 'untrusted' => tampered }])
+      apply_as_user('include workstation')
+      apply_as_user('include workstation', catch_changes: true)
+      reviewed = tools.flat_map { |tool, version| [module_data.dig('workstation::binary_checksums', tool, version, 'linux-amd64')] * 2 }
+      expect(paths.map { |path| sha256_of(path) }).to eq(reviewed)
+      expect(sha256_fact.dig('zizmor', 'version')).to eq('1.33.1')
     end
 
     it 'leaves the copy of apt' do
@@ -124,6 +140,8 @@ describe 'workstation::signed_release' do
     let(:identity) { '^https://github\.com/aquasecurity/trivy/\.github/workflows/' }
     let(:issuer) { 'https://token.actions.githubusercontent.com' }
 
+    tampered_sha256 = nil
+
     # serves the release of the cache as local files, and next to its bundle an archive that the bundle does not sign
     before(:all) do
       on_user(<<~SHELL)
@@ -135,6 +153,7 @@ describe 'workstation::signed_release' do
         chmod 755 #{files}/fake/trivy
         tar -czf #{files}/tampered/#{archive} -C #{files}/fake trivy
       SHELL
+      tampered_sha256 = sha256_of("#{files}/tampered/#{archive}")
     end
 
     # applies a manifest that must fail with a new cache, so that every step of the chain runs
@@ -147,16 +166,18 @@ describe 'workstation::signed_release' do
       result
     end
 
-    # gives a release that differs from the one of the profile only by its URL, identity or issuer
-    def release_manifest(url, identity, issuer)
+    # gives a release that differs from the one of the profile only by its URL, the sha256 of its archive, its identity or its issuer
+    def release_manifest(url, identity, issuer, sha256 = module_data.dig('workstation::checksums', 'trivy', '0.76.2', 'linux-amd64'))
       <<~PUPPET
         workstation::signed_release { 'trivy':
-          version         => '0.76.2',
-          url_template    => '#{url}',
-          identity_regexp => '#{identity}',
-          oidc_issuer     => '#{issuer}',
-          bin_dir         => lookup('workstation::bin_dir'),
-          cache_dir       => $facts['test_cache_dir'],
+          version          => '0.76.2',
+          assets           => { 'linux-amd64' => { 'url' => '#{url}', 'member' => 'trivy' } },
+          checksums        => { '0.76.2' => { 'linux-amd64' => '#{sha256}' } },
+          binary_checksums => lookup('workstation::binary_checksums')['trivy'],
+          identity_regexp  => '#{identity}',
+          oidc_issuer      => '#{issuer}',
+          bin_dir          => lookup('workstation::bin_dir'),
+          cache_dir        => $facts['test_cache_dir'],
         }
       PUPPET
     end
@@ -178,29 +199,32 @@ describe 'workstation::signed_release' do
     end
 
     it 'stops at the check when the signature does not sign the archive, and keeps the binaries' do
-      expect_failure(release_manifest("file://#{files}/tampered/trivy_%{version}_Linux-64bit.tar.gz", identity, issuer),
+      expect_failure(release_manifest("file://#{files}/tampered/trivy_{version}_Linux-64bit.tar.gz", identity, issuer, tampered_sha256),
                      "#{verify} signature: could not verify message: invalid signature when validating ASN.1 encoded signature")
     end
 
     it 'stops at the check with another identity, and keeps the binaries' do
-      expect_failure(release_manifest("file://#{files}/release/trivy_%{version}_Linux-64bit.tar.gz", '^https://github\.com/sigstore/', issuer),
+      expect_failure(release_manifest("file://#{files}/release/trivy_{version}_Linux-64bit.tar.gz", '^https://github\.com/sigstore/', issuer),
                      "#{verify} certificate identity: no matching CertificateIdentity found, last error: " \
                      'expected SAN value to match regex "^https://github\.com/sigstore/", ' \
                      'got "https://github.com/aquasecurity/trivy/.github/workflows/reusable-release.yaml@refs/tags/v0.76.2"')
     end
 
     it 'stops at the check with another OIDC issuer, and keeps the binaries' do
-      expect_failure(release_manifest("file://#{files}/release/trivy_%{version}_Linux-64bit.tar.gz", identity, 'https://accounts.google.com'),
+      expect_failure(release_manifest("file://#{files}/release/trivy_{version}_Linux-64bit.tar.gz", identity, 'https://accounts.google.com'),
                      "#{verify} certificate identity: no matching CertificateIdentity found, last error: " \
                      'expected issuer value "https://accounts.google.com", got "https://token.actions.githubusercontent.com"')
     end
 
     it 'stops at the download when it fails, and keeps the binaries' do
+      zero = '0' * 64
       manifest = <<~PUPPET
         class { 'workstation::profile::security':
-          cache_dir     => $facts['test_cache_dir'],
-          trivy_version => '0.0.0',
-          releases      => {},
+          cache_dir        => $facts['test_cache_dir'],
+          trivy_version    => '0.0.0',
+          checksums        => { 'trivy' => { '0.0.0' => { 'linux-amd64' => '#{zero}' } } },
+          binary_checksums => { 'trivy' => { '0.0.0' => { 'linux-amd64' => '#{zero}' } } },
+          releases         => {},
         }
       PUPPET
       expect_failure(manifest, 'Notice: /Stage[main]/Workstation::Profile::Security/Workstation::Signed_release[trivy]/Exec[verify trivy 0.0.0]: ' \

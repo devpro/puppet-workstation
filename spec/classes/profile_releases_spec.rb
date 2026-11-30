@@ -23,9 +23,14 @@ MODULE_DATA = YAML.load_file(File.expand_path('../../data/common.yaml', __dir__)
         it { is_expected.to compile.with_all_deps }
 
         releases.each do |name, assets|
-          it 'takes the version and the checksums from workstation::versions and workstation::checksums' do
+          it 'takes the version and the checksums from workstation::versions, workstation::checksums and workstation::binary_checksums' do
             version = MODULE_DATA['workstation::versions'].fetch(name)
-            is_expected.to contain_workstation__pinned_release(name).with(version: version, assets: assets, checksums: MODULE_DATA['workstation::checksums'].fetch(name))
+            is_expected.to contain_workstation__pinned_release(name).with(
+              version: version,
+              assets: assets,
+              checksums: MODULE_DATA['workstation::checksums'].fetch(name),
+              binary_checksums: MODULE_DATA['workstation::binary_checksums'].fetch(name, {}),
+            )
           end
 
           if assets.key?((os_facts[:os]['family'] == 'windows') ? 'windows-amd64' : 'linux-amd64')

@@ -6,6 +6,7 @@
 # Task comes from its release, after a check of its sha256, so that Windows needs no installation of Task.
 # The check refuses to start when an msys2 package of a gem is missing, because RubyInstaller would install it with pacman, out of the folder.
 # After each step, it checks that the profile, the Ruby installation and C:\ProgramData are as they were.
+# It then changes binaries in the cache and in the folder of the tools, and checks that the fact marks them, and that a run replaces them.
 #
 # Usage: scripts/check_windows.sh [--keep]
 set -euo pipefail
@@ -128,8 +129,27 @@ step "trivy.exe --version" expect '^Version: [0-9]+\.[0-9]+\.[0-9]+' "$win_dir\\
 # runs a binary of a zip file and a raw binary, the two kinds of asset of a pinned release
 step "gitleaks.exe version" expect '^[0-9]+\.[0-9]+\.[0-9]+' "$win_dir\\home\\.local\\bin\\gitleaks.exe" version
 step "osv-scanner.exe --version" expect '^osv-scanner version: [0-9]+\.[0-9]+\.[0-9]+' "$win_dir\\home\\.local\\bin\\osv-scanner.exe" --version
-step "task facts, gitleaks" expect '"gitleaks": "[0-9a-f]{64}"' task facts
-step "task facts, trivy" expect '"trivy": "[0-9a-f]{64}"' task facts
+step "task facts, gitleaks" expect '"gitleaks": \{' task facts
+step "task facts, trivy" expect '"trivy": \{' task facts
+step "task facts, no untrusted binary" refuse '"untrusted"' task facts
+
+# writes another file over a binary of the cache and of the folder of the tools, for a pinned and a signed release
+tamper() {
+  local path
+  for path in "$@"; do
+    [[ -f "$path" ]] || { echo "no file $path"; return 1; }
+    printf 'tampered\n' > "$path"
+  done
+}
+cache="$dir/home/.cache/workstation"
+step "change gitleaks.exe and trivy.exe in the cache and in .local\\bin" tamper \
+  "$cache"/gitleaks/*/extract/gitleaks.exe "$cache"/trivy/*/extract/trivy.exe "$dir/home/.local/bin/gitleaks.exe" "$dir/home/.local/bin/trivy.exe"
+step "task facts marks the changed binaries" expect '"untrusted"' task facts
+step "task apply replaces the changed binaries" refuse '^(Error|Warning):' task apply
+step "task apply again, without change" refuse '^(Notice: /|Error|Warning)' task apply
+step "task facts, no untrusted binary after the run" refuse '"untrusted"' task facts
+step "gitleaks.exe version, after the run" expect '^[0-9]+\.[0-9]+\.[0-9]+' "$win_dir\\home\\.local\\bin\\gitleaks.exe" version
+step "trivy.exe --version, after the run" expect '^Version: [0-9]+\.[0-9]+\.[0-9]+' "$win_dir\\home\\.local\\bin\\trivy.exe" --version
 
 if [[ $failures -gt 0 ]]; then
   echo "$failures check(s) failed"

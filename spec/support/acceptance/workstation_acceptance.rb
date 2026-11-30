@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
+require 'json'
 require 'securerandom'
 require 'shellwords'
+require 'yaml'
 
 # runs Puppet as a user without root access, as on a workstation, with the exit codes that apply_manifest checks
 module WorkstationAcceptance
@@ -47,5 +49,16 @@ module WorkstationAcceptance
   # gives the sha256 of a file of the host
   def sha256_of(path)
     on(default, "sha256sum #{Shellwords.escape(path)}").stdout.split.first
+  end
+
+  # gives the fact workstation_sha256 of the user
+  def sha256_fact
+    fact = on_user("/opt/puppetlabs/bin/puppet facts show workstation_sha256 --render-as json --modulepath #{MODULE_PATH}")
+    JSON.parse(fact.stdout).fetch('workstation_sha256')
+  end
+
+  # gives the data of the module of the clone, which is the reviewed data that the tests compare with
+  def module_data
+    YAML.load_file(File.expand_path('../../../data/common.yaml', __dir__))
   end
 end

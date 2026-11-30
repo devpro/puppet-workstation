@@ -36,6 +36,10 @@ describe 'workstation::pinned_release' do
         '3.22.1' => { 'linux-amd64' => 'a' * 64, 'linux-arm64' => 'b' * 64, 'windows-amd64' => 'c' * 64 },
         '3.19.0' => { 'linux-amd64' => 'd' * 64 },
       },
+      binary_checksums: {
+        '3.22.1' => { 'linux-amd64' => 'e' * 64, 'linux-arm64' => 'f' * 64, 'windows-amd64' => '1' * 64 },
+        '3.19.0' => { 'linux-amd64' => '2' * 64 },
+      },
       bin_dir: "#{home}/.local/bin",
       cache_dir: "#{home}/.cache/workstation",
     }
@@ -46,27 +50,28 @@ describe 'workstation::pinned_release' do
 
     it { is_expected.to compile.with_all_deps }
 
-    it 'downloads the archive of the platform once for each version, and checks its sha256' do
+    it 'downloads the archive of the platform once for each version, and checks its sha256 on each run' do
       is_expected.to contain_archive(archive).with(
         source: 'https://example.com/v3.22.1/helm-v3.22.1-linux-amd64.tar.gz',
         checksum: 'a' * 64,
         checksum_type: 'sha256',
         checksum_verify: true,
-        creates: extracted,
+        creates: nil,
         cleanup: false,
       )
     end
 
-    it 'extracts only the member, after the download' do
+    it 'extracts only the member, after the download, when the extracted binary does not have the sha256 of the data' do
       is_expected.to contain_exec('extract helm 3.22.1').with(
         command: ['/usr/bin/tar', '-xf', archive, '-C', "#{release}/extract", 'linux-amd64/helm'],
-        creates: extracted,
+        unless: [['/bin/sh', '-c', 'test "$(/usr/bin/sha256sum < "$1")" = "$2  -"', 'sh', extracted, 'e' * 64]],
+        creates: nil,
       ).that_requires("Archive[#{archive}]")
     end
 
-    it 'installs the binary only after the extraction' do
+    it 'installs the binary only after the extraction, and only with the sha256 of the data' do
       is_expected.to contain_file("#{home}/.local/bin/helm").with(
-        ensure: 'file', source: extracted, checksum: 'sha256', mode: '0755',
+        ensure: 'file', source: extracted, checksum: 'sha256', checksum_value: 'e' * 64, mode: '0755',
       ).that_requires('Exec[extract helm 3.22.1]')
     end
   end
@@ -94,7 +99,7 @@ describe 'workstation::pinned_release' do
       )
     end
 
-    it { is_expected.to contain_file("#{home}/.local/bin/helm.exe").with(source: "file:///#{extracted}", mode: nil) }
+    it { is_expected.to contain_file("#{home}/.local/bin/helm.exe").with(source: "file:///#{extracted}", checksum_value: '1' * 64, mode: nil) }
   end
 
   context 'with a zip file on Linux' do
@@ -142,7 +147,7 @@ describe 'workstation::pinned_release' do
     before { Puppet[:noop] = true }
 
     it 'shows the binary without a source, which does not exist yet' do
-      is_expected.to contain_file("#{home}/.local/bin/helm").with(ensure: 'file', source: nil)
+      is_expected.to contain_file("#{home}/.local/bin/helm").with(ensure: 'file', source: nil, checksum_value: nil)
     end
   end
 
@@ -174,6 +179,17 @@ describe 'workstation::pinned_release' do
     it 'fails before any download, with the tool, the version, the asset and the known versions' do
       is_expected.to compile.and_raise_error(
         %r{workstation has no sha256 of helm 3\.20\.0 for linux-amd64 in workstation::checksums, and knows the versions 3\.19\.0, 3\.22\.1},
+      )
+    end
+  end
+
+  context 'with the sha256 of an archive and without the sha256 of its binary' do
+    let(:facts) { on_supported_os['ubuntu-24.04-x86_64'].merge(user_home: home) }
+    let(:params) { super().merge(binary_checksums: { '3.19.0' => { 'linux-amd64' => '2' * 64 } }) }
+
+    it 'fails before any download, with the tool, the version, the platform and the known versions' do
+      is_expected.to compile.and_raise_error(
+        %r{workstation has no sha256 of the binary of helm 3\.22\.1 for linux-amd64 in workstation::binary_checksums, and knows the versions 3\.19\.0},
       )
     end
   end

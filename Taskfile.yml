@@ -54,6 +54,11 @@ tasks:
     cmds:
       - scripts/check_windows.sh
 
+  binaries:
+    desc: Print the sha256 of the binary in each archive that workstation::binary_checksums lacks, after a check of the sha256 of the archive
+    cmds:
+      - bundle exec rake checksums:binaries
+
   reference:
     desc: Generate REFERENCE.md from the comments of the code, which rake validate checks
     cmds:

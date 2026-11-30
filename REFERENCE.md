@@ -11,14 +11,14 @@
 * [`workstation::profile::base`](#workstation--profile--base): creates the folders of the tools and of the downloads of the user, and installs the tools that the module needs
 * [`workstation::profile::cloud`](#workstation--profile--cloud): installs the tools of the infrastructure as code, such as terraform
 * [`workstation::profile::kubernetes`](#workstation--profile--kubernetes): installs the clients of Kubernetes, of its packages and of its secrets, such as kubectl, helm and flux
-* [`workstation::profile::security`](#workstation--profile--security): installs the security scanners, trivy after a check of its signature, and the others after a check of their sha256
+* [`workstation::profile::security`](#workstation--profile--security): installs the security scanners, trivy after a check of its signature and of its sha256, and the others after a check of their sha256
 * [`workstation::role::base`](#workstation--role--base): describes a workstation with the base tools
 * [`workstation::role::developer`](#workstation--role--developer): describes the workstation of a developer, with the base tools and the clients of Kubernetes and of the cloud
 
 ### Defined types
 
-* [`workstation::pinned_release`](#workstation--pinned_release): installs the binary of a release, only when the file of the release has the sha256 of the data
-* [`workstation::signed_release`](#workstation--signed_release): installs the binary of a release archive, only after cosign accepts its signature
+* [`workstation::pinned_release`](#workstation--pinned_release): installs the binary of a release, only when the file of the release and its binary have the sha256 of the data
+* [`workstation::signed_release`](#workstation--signed_release): installs the binary of a release archive, only after cosign accepts its signature, and with the sha256 of the data
 
 ### Functions
 
@@ -26,6 +26,7 @@
 * [`workstation::command`](#workstation--command): gives the command of an exec resource, without a shell
 * [`workstation::executable`](#workstation--executable): gives the file name of a command on the platform of the node
 * [`workstation::platform`](#workstation--platform): gives the operating system and the processor architecture of the node, with the names of the release assets
+* [`workstation::sha256_check`](#workstation--sha256_check): gives a command that succeeds only when a file has a sha256, for the unless parameter of an exec resource
 
 ### Data types
 
@@ -118,6 +119,7 @@ The following parameters are available in the `workstation::profile::base` class
 * [`releases`](#-workstation--profile--base--releases)
 * [`versions`](#-workstation--profile--base--versions)
 * [`checksums`](#-workstation--profile--base--checksums)
+* [`binary_checksums`](#-workstation--profile--base--binary_checksums)
 
 ##### <a name="-workstation--profile--base--bin_dir"></a>`bin_dir`
 
@@ -159,6 +161,14 @@ the sha256 of the assets of each version of each release, which the data gives f
 
 Default value: `{}`
 
+##### <a name="-workstation--profile--base--binary_checksums"></a>`binary_checksums`
+
+Data type: `Hash[String[1], Workstation::Checksums]`
+
+the sha256 of the binary in each archive, which the data gives from workstation::binary_checksums
+
+Default value: `{}`
+
 ### <a name="workstation--profile--cloud"></a>`workstation::profile::cloud`
 
 Leaves the copy of a package manager, such as /usr/bin/terraform, as it is.
@@ -172,6 +182,7 @@ The following parameters are available in the `workstation::profile::cloud` clas
 * [`releases`](#-workstation--profile--cloud--releases)
 * [`versions`](#-workstation--profile--cloud--versions)
 * [`checksums`](#-workstation--profile--cloud--checksums)
+* [`binary_checksums`](#-workstation--profile--cloud--binary_checksums)
 
 ##### <a name="-workstation--profile--cloud--bin_dir"></a>`bin_dir`
 
@@ -213,6 +224,14 @@ the sha256 of the assets of each version of each release, which the data gives f
 
 Default value: `{}`
 
+##### <a name="-workstation--profile--cloud--binary_checksums"></a>`binary_checksums`
+
+Data type: `Hash[String[1], Workstation::Checksums]`
+
+the sha256 of the binary in each archive, which the data gives from workstation::binary_checksums
+
+Default value: `{}`
+
 ### <a name="workstation--profile--kubernetes"></a>`workstation::profile::kubernetes`
 
 Leaves the copy of a package manager, such as /usr/local/bin/helm, as it is.
@@ -226,6 +245,7 @@ The following parameters are available in the `workstation::profile::kubernetes`
 * [`releases`](#-workstation--profile--kubernetes--releases)
 * [`versions`](#-workstation--profile--kubernetes--versions)
 * [`checksums`](#-workstation--profile--kubernetes--checksums)
+* [`binary_checksums`](#-workstation--profile--kubernetes--binary_checksums)
 
 ##### <a name="-workstation--profile--kubernetes--bin_dir"></a>`bin_dir`
 
@@ -267,6 +287,14 @@ the sha256 of the assets of each version of each release, which the data gives f
 
 Default value: `{}`
 
+##### <a name="-workstation--profile--kubernetes--binary_checksums"></a>`binary_checksums`
+
+Data type: `Hash[String[1], Workstation::Checksums]`
+
+the sha256 of the binary in each archive, which the data gives from workstation::binary_checksums
+
+Default value: `{}`
+
 ### <a name="workstation--profile--security"></a>`workstation::profile::security`
 
 Installs the scanners in the folder of the tools, and leaves the copy of a package manager, such as /usr/bin/trivy, as it is.
@@ -278,9 +306,11 @@ The following parameters are available in the `workstation::profile::security` c
 * [`bin_dir`](#-workstation--profile--security--bin_dir)
 * [`cache_dir`](#-workstation--profile--security--cache_dir)
 * [`trivy_version`](#-workstation--profile--security--trivy_version)
+* [`trivy_assets`](#-workstation--profile--security--trivy_assets)
 * [`releases`](#-workstation--profile--security--releases)
 * [`versions`](#-workstation--profile--security--versions)
 * [`checksums`](#-workstation--profile--security--checksums)
+* [`binary_checksums`](#-workstation--profile--security--binary_checksums)
 
 ##### <a name="-workstation--profile--security--bin_dir"></a>`bin_dir`
 
@@ -306,6 +336,14 @@ the version of trivy, which the data gives from workstation::versions
 
 Default value: `'%{lookup('workstation::versions.trivy')}'`
 
+##### <a name="-workstation--profile--security--trivy_assets"></a>`trivy_assets`
+
+Data type: `Workstation::Release`
+
+the archive of trivy for each platform
+
+Default value: `{ 'linux-amd64' => { 'url' => 'https://github.com/aquasecurity/trivy/releases/download/v{version}/trivy_{version}_Linux-64bit.tar.gz', 'member' => 'trivy' }, 'linux-arm64' => { 'url' => 'https://github.com/aquasecurity/trivy/releases/download/v{version}/trivy_{version}_Linux-ARM64.tar.gz', 'member' => 'trivy' }, 'windows-amd64' => { 'url' => 'https://github.com/aquasecurity/trivy/releases/download/v{version}/trivy_{version}_windows-64bit.zip', 'member' => 'trivy.exe' } }`
+
 ##### <a name="-workstation--profile--security--releases"></a>`releases`
 
 Data type: `Hash[String[1], Workstation::Release]`
@@ -330,6 +368,14 @@ the sha256 of the assets of each version of each release, which the data gives f
 
 Default value: `{}`
 
+##### <a name="-workstation--profile--security--binary_checksums"></a>`binary_checksums`
+
+Data type: `Hash[String[1], Workstation::Checksums]`
+
+the sha256 of the binary in each archive, which the data gives from workstation::binary_checksums
+
+Default value: `{}`
+
 ### <a name="workstation--role--base"></a>`workstation::role::base`
 
 describes a workstation with the base tools
@@ -343,13 +389,15 @@ describes the workstation of a developer, with the base tools and the clients of
 ### <a name="workstation--pinned_release"></a>`workstation::pinned_release`
 
 The trust comes from the sha256 of a reviewed commit, so that what a server gives at install time decides nothing.
+Each run checks the archive, the extracted binary and the installed binary against their sha256,
+so that a file that changed on the disk is downloaded, extracted or copied again, and never installed.
 The sha256 are keyed by version, so that the data of a machine can choose any version that the module knows,
 and a version without its sha256 fails before any download.
 The steps run in this order, and a failure stops the next ones, so that the binary that was there before stays:
 
 1. downloads the archive of the platform into a folder of the cache, one for each version, and checks its sha256;
-2. extracts the binary into the cache;
-3. copies the binary into the folder of the tools.
+2. extracts the binary into the cache, when the extracted binary does not have the sha256 of the binary;
+3. copies the binary into the folder of the tools, only with the sha256 of the binary.
 
 A raw binary, an asset without a member, goes into the folder of the tools after the same check, without the cache.
 A release without an asset for the platform of the node installs nothing.
@@ -360,18 +408,21 @@ A release without an asset for the platform of the node installs nothing.
 
 ```puppet
 workstation::pinned_release { 'helm':
-  version   => '3.22.1',
-  assets    => {
+  version          => '3.22.1',
+  assets           => {
     'linux-amd64' => {
       'url'    => 'https://get.helm.sh/helm-v{version}-linux-amd64.tar.gz',
       'member' => 'linux-amd64/helm',
     },
   },
-  checksums => {
+  checksums        => {
     '3.22.1' => { 'linux-amd64' => '896cf63684a42a723d61c980369d6e588330927deb13676ca0d85006dd6da0ea' },
   },
-  bin_dir   => '/home/user/.local/bin',
-  cache_dir => '/home/user/.cache/workstation',
+  binary_checksums => {
+    '3.22.1' => { 'linux-amd64' => '46aeab5e043f62d01f7c168823b392cabc1cea3807b67906296290483791be43' },
+  },
+  bin_dir          => '/home/user/.local/bin',
+  cache_dir        => '/home/user/.cache/workstation',
 }
 ```
 
@@ -382,6 +433,7 @@ The following parameters are available in the `workstation::pinned_release` defi
 * [`version`](#-workstation--pinned_release--version)
 * [`assets`](#-workstation--pinned_release--assets)
 * [`checksums`](#-workstation--pinned_release--checksums)
+* [`binary_checksums`](#-workstation--pinned_release--binary_checksums)
 * [`bin_dir`](#-workstation--pinned_release--bin_dir)
 * [`cache_dir`](#-workstation--pinned_release--cache_dir)
 * [`executable`](#-workstation--pinned_release--executable)
@@ -403,6 +455,14 @@ the file of each platform, with its URL, and the path of the binary in an archiv
 Data type: `Hash[Workstation::Version, Hash[Workstation::Platform, Pattern[/\A[0-9a-f]{64}\z/]]]`
 
 the sha256 of the asset of each platform, by version
+
+Default value: `{}`
+
+##### <a name="-workstation--pinned_release--binary_checksums"></a>`binary_checksums`
+
+Data type: `Hash[Workstation::Version, Hash[Workstation::Platform, Pattern[/\A[0-9a-f]{64}\z/]]]`
+
+the sha256 of the binary in the archive of each platform, by version, which an archive needs
 
 Default value: `{}`
 
@@ -430,12 +490,14 @@ Default value: `workstation::executable($title)`
 
 The steps run in this order, and a failure stops the next ones, so that the binary that was there before stays:
 
-1. downloads the archive and its Sigstore bundle into a folder of the cache, one for each version;
+1. downloads the archive and its Sigstore bundle into a folder of the cache, one for each version, and checks the sha256 of the archive;
 2. checks the signature of the archive with `cosign verify-blob`, for the identity and the OIDC issuer;
 3. extracts the binary into the cache;
-4. copies the binary into the folder of the tools.
+4. copies the binary into the folder of the tools, only with the sha256 of the binary.
 
-Steps 1 to 3 run one time for each version, so that a second run changes nothing.
+Steps 2 and 3 run when the extracted binary does not have the sha256 of the binary,
+so that a second run changes nothing, and a binary that changed in the cache is replaced.
+The sha256 come from a reviewed commit, as for workstation::pinned_release, so that the signature is a second check.
 An upgrade is a new version: a new folder of the cache, and a new binary.
 
 #### Examples
@@ -444,12 +506,23 @@ An upgrade is a new version: a new folder of the cache, and a new binary.
 
 ```puppet
 workstation::signed_release { 'trivy':
-  version         => '0.76.2',
-  url_template    => 'https://github.com/aquasecurity/trivy/releases/download/v%{version}/trivy_%{version}_Linux-64bit.tar.gz',
-  identity_regexp => '^https://github\.com/aquasecurity/trivy/\.github/workflows/',
-  oidc_issuer     => 'https://token.actions.githubusercontent.com',
-  bin_dir         => '/home/user/.local/bin',
-  cache_dir       => '/home/user/.cache/workstation',
+  version          => '0.76.2',
+  assets           => {
+    'linux-amd64' => {
+      'url'    => 'https://github.com/aquasecurity/trivy/releases/download/v{version}/trivy_{version}_Linux-64bit.tar.gz',
+      'member' => 'trivy',
+    },
+  },
+  checksums        => {
+    '0.76.2' => { 'linux-amd64' => 'bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf' },
+  },
+  binary_checksums => {
+    '0.76.2' => { 'linux-amd64' => '6a972c69606c7b3ea4c6bdcc6fc9332ea9ad38381624310c1e85cc77345909f3' },
+  },
+  identity_regexp  => '^https://github\.com/aquasecurity/trivy/\.github/workflows/',
+  oidc_issuer      => 'https://token.actions.githubusercontent.com',
+  bin_dir          => '/home/user/.local/bin',
+  cache_dir        => '/home/user/.cache/workstation',
 }
 ```
 
@@ -458,7 +531,9 @@ workstation::signed_release { 'trivy':
 The following parameters are available in the `workstation::signed_release` defined type:
 
 * [`version`](#-workstation--signed_release--version)
-* [`url_template`](#-workstation--signed_release--url_template)
+* [`assets`](#-workstation--signed_release--assets)
+* [`checksums`](#-workstation--signed_release--checksums)
+* [`binary_checksums`](#-workstation--signed_release--binary_checksums)
 * [`identity_regexp`](#-workstation--signed_release--identity_regexp)
 * [`oidc_issuer`](#-workstation--signed_release--oidc_issuer)
 * [`bin_dir`](#-workstation--signed_release--bin_dir)
@@ -472,11 +547,27 @@ Data type: `Workstation::Version`
 
 the version to install
 
-##### <a name="-workstation--signed_release--url_template"></a>`url_template`
+##### <a name="-workstation--signed_release--assets"></a>`assets`
 
-Data type: `Pattern[/\A(https|file):\/\/\S+\z/]`
+Data type: `Workstation::Release`
 
-the URL of the archive, a .tar.gz or a .zip, where %{version} becomes the version
+the archive of each platform, a .tar.gz or a .zip, with its URL, and the path of the binary in the archive
+
+##### <a name="-workstation--signed_release--checksums"></a>`checksums`
+
+Data type: `Hash[Workstation::Version, Hash[Workstation::Platform, Pattern[/\A[0-9a-f]{64}\z/]]]`
+
+the sha256 of the archive of each platform, by version
+
+Default value: `{}`
+
+##### <a name="-workstation--signed_release--binary_checksums"></a>`binary_checksums`
+
+Data type: `Hash[Workstation::Version, Hash[Workstation::Platform, Pattern[/\A[0-9a-f]{64}\z/]]]`
+
+the sha256 of the binary in the archive of each platform, by version
+
+Default value: `{}`
 
 ##### <a name="-workstation--signed_release--identity_regexp"></a>`identity_regexp`
 
@@ -506,7 +597,7 @@ the folder of the downloads, which has a folder for each release and version
 
 Data type: `Pattern[/\A[0-9A-Za-z][0-9A-Za-z._-]*\z/]`
 
-the file of the binary, at the root of the archive and in the folder of the tools
+the file of the binary in the folder of the tools
 
 Default value: `workstation::executable($title)`
 
@@ -583,6 +674,32 @@ gives the operating system and the processor architecture of the node, with the 
 The workstation::platform function.
 
 Returns: `Workstation::Platform` for example linux-amd64 or windows-amd64
+
+### <a name="workstation--sha256_check"></a>`workstation::sha256_check`
+
+Type: Puppet Language
+
+Gives the path and the sha256 as arguments of the shell on Linux, so that no value becomes code.
+Windows takes only a string, so the path goes into PowerShell between single quotes, and a path with a single quote is refused.
+
+#### `workstation::sha256_check(Stdlib::Absolutepath $path, Pattern[/\A[0-9a-f]{64}\z/] $sha256)`
+
+Gives the path and the sha256 as arguments of the shell on Linux, so that no value becomes code.
+Windows takes only a string, so the path goes into PowerShell between single quotes, and a path with a single quote is refused.
+
+Returns: `Variant[String[1], Array[String[1], 1]]` the command, which exits with 0 only when the file exists and has the sha256
+
+##### `path`
+
+Data type: `Stdlib::Absolutepath`
+
+the file to check
+
+##### `sha256`
+
+Data type: `Pattern[/\A[0-9a-f]{64}\z/]`
+
+the sha256 that the file must have
 
 ## Data types
 

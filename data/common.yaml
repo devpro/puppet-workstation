@@ -32,6 +32,7 @@ workstation::profile::base::bin_dir: "%{alias('workstation::bin_dir')}"
 workstation::profile::base::cache_dir: "%{alias('workstation::cache_dir')}"
 workstation::profile::base::versions: "%{alias('workstation::versions')}"
 workstation::profile::base::checksums: "%{alias('workstation::checksums')}"
+workstation::profile::base::binary_checksums: "%{alias('workstation::binary_checksums')}"
 
 # gives cosign a version and the sha256 of each binary in a reviewed commit, so that GitHub at install time decides nothing
 workstation::cosign::bin_dir: "%{alias('workstation::bin_dir')}"
@@ -44,6 +45,7 @@ workstation::cosign::sha256:
 workstation::profile::security::bin_dir: "%{alias('workstation::bin_dir')}"
 workstation::profile::security::cache_dir: "%{alias('workstation::cache_dir')}"
 workstation::profile::security::trivy_version: "%{lookup('workstation::versions.trivy')}"
+workstation::profile::security::binary_checksums: "%{alias('workstation::binary_checksums')}"
 workstation::profile::security::versions: "%{alias('workstation::versions')}"
 workstation::profile::security::checksums: "%{alias('workstation::checksums')}"
 
@@ -51,14 +53,25 @@ workstation::profile::kubernetes::bin_dir: "%{alias('workstation::bin_dir')}"
 workstation::profile::kubernetes::cache_dir: "%{alias('workstation::cache_dir')}"
 workstation::profile::kubernetes::versions: "%{alias('workstation::versions')}"
 workstation::profile::kubernetes::checksums: "%{alias('workstation::checksums')}"
+workstation::profile::kubernetes::binary_checksums: "%{alias('workstation::binary_checksums')}"
 
 workstation::profile::cloud::bin_dir: "%{alias('workstation::bin_dir')}"
 workstation::profile::cloud::cache_dir: "%{alias('workstation::cache_dir')}"
 workstation::profile::cloud::versions: "%{alias('workstation::versions')}"
 workstation::profile::cloud::checksums: "%{alias('workstation::checksums')}"
+workstation::profile::cloud::binary_checksums: "%{alias('workstation::binary_checksums')}"
 
 # gives the sha256 of each asset of each version in a reviewed commit, so that the data of a machine chooses only a version that the module knows
 workstation::checksums:
+  trivy:
+    "0.76.2":
+      linux-amd64: bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
+      linux-arm64: ab9d51f86e6a5fb936f605faff6b593ac51bc378fff4d3e8b9d58358b9c367c3
+      windows-amd64: 691f737a7e5566a673c3a74dab9160552ec32101e953b659e5c77443d16dddb6
+    "0.76.1":
+      linux-amd64: c7cbe3137fb8a48a17574bede3dd6beb16742d1e9772929940fc90082c39d9c0
+      linux-arm64: e174dff2a6dba5e3ae41f8d0537a6324405bd08132497340304c6b20e0f16a1f
+      windows-amd64: 1051f49cb22d5284f43425f72aad9cda63ca12ceb92e7caa06903490c82dc9bf
   task:
     "3.54.0":
       linux-amd64: 680859dbb4d881a9c72d4d9a8f510825450849af8567deacd7302c01124416fb
@@ -178,6 +191,105 @@ workstation::checksums:
       linux-arm64: 83322561bba357791dfb721452fd70e11efca8825bfa76174a69c000af183c68
       windows-amd64: 3af58b21d56f21e0b470e6cd97c4209ec64ee132d3568980d63c3078e4cf53ec
 
+# gives the sha256 of the binary in each archive of workstation::checksums, which `rake checksums:binaries` takes from the archive of the official release,
+# so that a binary of the cache or of the folder of the tools that differs is never installed, and the fact workstation_sha256 trusts no file of the machine
+workstation::binary_checksums:
+  task:
+    "3.54.0":
+      linux-amd64: f00f13e91018d0aa8d4b5dc59ec5b523d0f8941760e33276ea31af7eb86fd61f
+      linux-arm64: e7aa12d271f9829354138ac243dd89b7bacdcad5ecdb40d7924502eba7e80aed
+  grype:
+    "0.122.1":
+      linux-amd64: 322a7839c1c9f6c1b6ac0aa6b61a7d94139b7f24780b82a05b63caab56d4286b
+      linux-arm64: bd313717cfe7fa6807fed57942b661b02aa1709c77faaf3079a9b217b3a3d98c
+      windows-amd64: 663d5d39c88013ef043a159f7ccc3bf6a17a1bb1346edfc2272e2b7e241daf27
+  gitleaks:
+    "8.30.1":
+      linux-amd64: 88f91962aa2f93ac6ab281d553b9e125f5197bbbce38f9f2437f7299c32e5509
+      linux-arm64: 00e91bbe655bd7c47753e8cfe61cb76ea1a5d7e7702fe161ee40102b46b3823b
+      windows-amd64: 17157e2ee8b76fc8b1d8bee607a250e34b8a8023c8bc81822d4b5ee4d78fcb7c
+  trufflehog:
+    "3.100.1":
+      linux-amd64: f871f3dddc9c19e70c567e142f4a9794fedba07bdc726edb74bef59fd0feeb25
+      linux-arm64: 1b29b891d1f89887a43717809d524868d6be6fd7ee5fb75823a5944b32a00924
+      windows-amd64: 86a0554d1eae4e03d12fcf2b8d0800285284fca5f7651c3a64745f4431a7308b
+    "3.97.9":
+      linux-amd64: 2e0a09c37d104c2f3069021f0c1ab33cf07287b6aca4d59eb4684d7d73fb89b4
+      linux-arm64: 1966144dadce95599a95196c90976aa12f02138bc4bd1911bb010cda71f27adb
+      windows-amd64: a1825a8b0feb00a0a3a2b1fed765fdde4d0d65c9e775adb91ff5be15170ec5db
+  zizmor:
+    "1.33.1":
+      linux-amd64: 14970ef52920b926a53cd858ca98dced1c85c5b06415cc8a9298a641a41cb772
+      linux-arm64: 9e28bef1be594d183839b699524fbc77ecf7fc743dbcccd7f98d0b7a33b2674f
+      windows-amd64: 6c5bcf74e991144c9923fd61e599ebaab412b642d0f6ae6fa566233027b52ab6
+    "1.30.1":
+      linux-amd64: d39db5594fd89d57fdadd744079e1b3a405f24ff312714904f8bd708c69f322f
+      linux-arm64: 72715e768ed9eda0fb7ace42ce50168c99c9146246710858fd2daf9b31ab14b1
+      windows-amd64: 4ace959d58c0dc48659c3eeefc4bb9e3b18197c174e5e997d2f8e0896f0d3c9e
+  poutine:
+    "1.1.6":
+      linux-amd64: f62452338b253cb9428675d66b3020e513e142ae160d55756ff86a14ccbc11be
+      linux-arm64: 628a8dfe862606aac2eee1ac413f27f918b567d2318c98d2b252dc90263eb173
+  helm:
+    "3.22.1":
+      linux-amd64: 46aeab5e043f62d01f7c168823b392cabc1cea3807b67906296290483791be43
+      linux-arm64: 2bd1b649ef89175bc0ae1e0fa7de7e0583a5b0401de9896b644b8acbcae1ba64
+      windows-amd64: 2e514121444e19b90c79bd7b0067cc0a97cfa45c34b885b604c1403ac9825c72
+    "3.19.0":
+      linux-amd64: e4722a77de9df824214aaf19d43687c49f7cbcf3b107905acea002173777d486
+      linux-arm64: 7d3a203aae4309843050f8984dd0b90c9c36e328510e0f3fb7bd18e7fe2f5183
+      windows-amd64: a18c49a4cd16f8b162031159eff6b4d657e04ec2df0c2be5544ad11ddf8fae79
+  flux:
+    "2.10.1":
+      linux-amd64: af487c91c984476c840f4c3bd3209764105e9e78a2d39952b1505340783bcc1b
+      linux-arm64: b4f576416d37540355b14e61ba4abb2fd9ae9400d67f47a1e71182e763a77283
+      windows-amd64: ec5bd63ed983fc01c2b74031b73fbe711b2fc0a22c759c7ed108267c59af2ff8
+    "2.9.2":
+      linux-amd64: 5afb32cb66a0fa15fdede2377175ec97b4bbe2f05eb21593a397567445f59596
+      linux-arm64: eeadabd4a33ac3be2ec7f0310bfd725d2b2bcf8286d00253b129c4ecbb07c2ed
+      windows-amd64: 19c60a8c7d4a711af06fed8506f8e1472daba553fcdeebb061eea4114661d430
+  kubeseal:
+    "0.41.2":
+      linux-amd64: 7c7997f82221576031174a6438e8f24a376528ff1bec6a76fa12b13402658df3
+      linux-arm64: cea48d97467a5b3dcda445aee96d5cd3dd3e0e1b2125cae6d6402a9a0497378e
+      windows-amd64: c4b33cb90784188385a5c0a85b7ecc9e5c0005de7fbbbc1897addbb29488cb22
+    "0.36.1":
+      linux-amd64: 396ef1d7c553c05566576e899fe1216ea135d0525f3521f5064357d4090c0f62
+      linux-arm64: f1c0a10662e6dca2af55d75f423a1e07173a5589a2a29a7d3468a19969961921
+      windows-amd64: a990eefa4504de4dd87863aa4ad279d439c02b313daba38e467caa697c00b03b
+  kubectl-oidc_login:
+    "1.36.5":
+      linux-amd64: 98952242929fa5f2280d5b117934b85bbe92746520603ba7d8f63cceb35bc9e9
+      linux-arm64: 7cdf4ec753b0378762233589c37aeeffde3c89957889060095b0ad3fb656c3ec
+      windows-amd64: b712acb6bd51943184ae64602aada2f1b4a9c4f259af21cf6a0f6ff21064839f
+    "1.36.0":
+      linux-amd64: 1e17ccb48f0fcb532fc697dc7f381412c29ef299a5e2a9b84b4f650a259bc566
+      linux-arm64: b38e38b41337f05cec2937aa349cdaf7bab676b8f93f13b516b94c2fb691c9e5
+      windows-amd64: 03010c8fe041ed9d964a860790d56437dc20039f125ee0ffd7b1319759c9396e
+  terraform:
+    "1.17.2":
+      linux-amd64: dbfef0be43ba2117481be510d3b83a2d8cdfa6ae7ec69c5aeb04b3947956ff7e
+      linux-arm64: d54e1202dac657f53fa5982c3481e6f001fafce7ee505dfaf3466d5e934f44e1
+      windows-amd64: 8d2fb22f4c9008375535daf61fb5fd906355539d8e41d637c68651a0fdd9cf2f
+  aztfexport:
+    "0.21.0":
+      linux-amd64: 3fff7c5e6ae973d3ddfc67b7a9e61d20f4ab7b0b7cd23592c290d12f8f01f0e6
+      linux-arm64: ff163d1394f3960a37b115de56167f6a1bea07f1fccc20e06412d11e3c3b4096
+      windows-amd64: 03e2ff166e431fae3bb6cf3fa1604747e00b78f2ff5e6322ecfd0d7e5ff36018
+    "0.19.0":
+      linux-amd64: 8b8fca85e2db2ce6cb8497dcf0828d4cf76cfd7b3e40514664509738603c0e24
+      linux-arm64: 5864c806eff547f686217845b5c2448a5d7d435aa35020aee2076276fe0335b3
+      windows-amd64: 563bc3656427795c2b398cb604b3d024b7fa1669395d0ff3c32040d527443825
+  trivy:
+    "0.76.2":
+      linux-amd64: 6a972c69606c7b3ea4c6bdcc6fc9332ea9ad38381624310c1e85cc77345909f3
+      linux-arm64: 7844c3851b28470b6d7f0975fa0b3262c5b2272c9a54a91f522801bb8926f51f
+      windows-amd64: dd07adf881a72b54d1a922191d62fa939938df2155be85a727da93b67b24e617
+    "0.76.1":
+      linux-amd64: d1dfca6ae10a1ad4540bb94e64f0510077c47008920a9b554986b39dca573d83
+      linux-arm64: b422130ea54e53e142e65c838662e48919ce9c3f23f17d80066b43e70550cb85
+      windows-amd64: 94618922c9eb324d7099bf217b01504bfc1f87a0d46d6008cb24ec89b1d1a4bb
+
 # gives the asset of each platform of each release, with {version} where the URL has the version
 workstation::profile::base::releases:
   # gives no asset for Windows, because Windows cannot replace task.exe while task runs Puppet
@@ -188,6 +300,18 @@ workstation::profile::base::releases:
     linux-arm64:
       url: https://github.com/go-task/task/releases/download/v{version}/task_linux_arm64.tar.gz
       member: task
+
+# gives the archive of trivy for each platform, which workstation::signed_release installs after a check of its signature
+workstation::profile::security::trivy_assets:
+  linux-amd64:
+    url: https://github.com/aquasecurity/trivy/releases/download/v{version}/trivy_{version}_Linux-64bit.tar.gz
+    member: trivy
+  linux-arm64:
+    url: https://github.com/aquasecurity/trivy/releases/download/v{version}/trivy_{version}_Linux-ARM64.tar.gz
+    member: trivy
+  windows-amd64:
+    url: https://github.com/aquasecurity/trivy/releases/download/v{version}/trivy_{version}_windows-64bit.zip
+    member: trivy.exe
 
 workstation::profile::security::releases:
   grype:

@@ -73,8 +73,6 @@ class WorkstationModules
     raise "#{File.basename(file)} has the sha256 #{actual}, and modules.lock.yaml gives #{sha256}"
   end
 
-  private
-
   # downloads with https only, also after a redirect
   def download(url, file, redirects = MAX_REDIRECTS)
     uri = URI(url)
@@ -95,6 +93,8 @@ class WorkstationModules
       end
     end
   end
+
+  private
 
   # runs the puppet of the bundle with the ruby of the bundle, so that the command is the same on Linux and on Windows
   def puppet_install(package, dir, *options)

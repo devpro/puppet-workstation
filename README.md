@@ -32,7 +32,7 @@ workstation::profiles: [base, security]
 
 ## A signed release
 
-`workstation::signed_release` downloads the archive and its Sigstore bundle, checks the signature with the identity and the OIDC issuer it is given, then installs the binary in `~/.local/bin`.
+`workstation::signed_release` downloads the archive and its Sigstore bundle, checks the sha256 of the archive, and the signature with the identity and the OIDC issuer it is given, then installs the binary in `~/.local/bin`.
 A failure stops the next steps, and the binary that was there before stays.
 A copy of a package manager, such as `/usr/bin/trivy`, does not change.
 
@@ -43,6 +43,12 @@ Its sha256 comes from `workstation::checksums`, for the version of `workstation:
 It downloads the asset, and installs the binary only when the sha256 of the asset is the one of the module.
 A raw binary has no path in an archive, and goes directly into `~/.local/bin`.
 A platform without an asset in the data gets no binary, for example poutine on Windows.
+
+## The sha256 of the binaries
+
+`workstation::binary_checksums` gives the sha256 of the binary in each archive, from the archive of the official release.
+Each run checks the archive, the binary of the cache and the binary of `~/.local/bin`, for a signed and a pinned release.
+A file that differs is downloaded, extracted or copied again, so that a binary that changed on the disk is never installed or kept.
 
 ## Versions
 
@@ -55,13 +61,14 @@ workstation::versions:
 ```
 
 An upgrade is one line in the data, then a run, as [the usage](docs/usage.md) shows.
-trivy takes any version, because cosign checks its signature at install time.
-A pinned tool takes a version that `workstation::checksums` knows, so that its sha256 comes from a reviewed commit of the module, and never from the data of a machine.
+A tool takes a version that `workstation::checksums` knows, so that its sha256 comes from a reviewed commit of the module, and never from the data of a machine.
 [CONTRIBUTING.md](CONTRIBUTING.md) tells how to add a version.
 
 ## Facts
 
-`workstation_sha256` gives the sha256 of each tool that IstarCI pins, gitleaks and trivy, for its `~/.istarci/config.yml`, and `task facts` shows it.
+`workstation_sha256` gives the values of `~/.istarci/config.yml` for the tools that IstarCI pins: gitleaks, trivy, zizmor and poutine.
+For each binary of `~/.local/bin`, it gives the version and the sha256 of `workstation::binary_checksums` that the binary has, or `untrusted` and the sha256 of a binary that no version has.
+`task facts` shows it, and [the usage](docs/usage.md#facts) gives the command.
 
 ## Usage
 

@@ -20,12 +20,18 @@ describe 'workstation::signed_release' do
     "#{release}/extract/#{(facts.dig(:os, 'family') == 'windows') ? 'trivy.exe' : 'trivy'}"
   end
 
+  def asset(member)
+    { 'url' => 'https://example.com/v{version}/trivy_{version}.tar.gz', 'member' => member }
+  end
+
   let(:title) { 'trivy' }
   let(:home) { '/home/runner' }
   let(:params) do
     {
       version: '0.76.2',
-      url_template: 'https://example.com/v%{version}/trivy_%{version}.tar.gz',
+      assets: { 'linux-amd64' => asset('trivy'), 'windows-amd64' => asset('trivy.exe') },
+      checksums: { '0.76.2' => { 'linux-amd64' => 'a' * 64, 'windows-amd64' => 'c' * 64 } },
+      binary_checksums: { '0.76.2' => { 'linux-amd64' => 'b' * 64, 'windows-amd64' => 'd' * 64 } },
       identity_regexp: '^https://example\.com/',
       oidc_issuer: 'https://token.actions.githubusercontent.com',
       bin_dir: "#{home}/.local/bin",
@@ -39,9 +45,11 @@ describe 'workstation::signed_release' do
     it { is_expected.to compile.with_all_deps }
     it { is_expected.to contain_class('workstation::cosign') }
 
-    it 'downloads the archive and its bundle once for each version' do
-      is_expected.to contain_archive(archive).with(source: 'https://example.com/v0.76.2/trivy_0.76.2.tar.gz', creates: extracted, cleanup: false)
-      is_expected.to contain_archive(bundle).with(source: 'https://example.com/v0.76.2/trivy_0.76.2.tar.gz.sigstore.json', creates: extracted)
+    it 'downloads the archive and its bundle once for each version, and checks the sha256 of the archive on each run' do
+      is_expected.to contain_archive(archive).with(
+        source: 'https://example.com/v0.76.2/trivy_0.76.2.tar.gz', checksum: 'a' * 64, checksum_type: 'sha256', checksum_verify: true, creates: nil, cleanup: false,
+      )
+      is_expected.to contain_archive(bundle).with(source: 'https://example.com/v0.76.2/trivy_0.76.2.tar.gz.sigstore.json', creates: nil)
     end
 
     it 'checks the signature with cosign, without a shell' do
@@ -53,21 +61,26 @@ describe 'workstation::signed_release' do
           '--certificate-oidc-issuer', 'https://token.actions.githubusercontent.com',
           archive,
         ],
-        creates: extracted,
+        unless: [check],
+        creates: nil,
       ).that_requires(['Class[workstation::cosign]', "Archive[#{archive}]", "Archive[#{bundle}]"])
     end
 
-    it 'extracts only after the check' do
+    it 'extracts only after the check, when the extracted binary does not have the sha256 of the data' do
       is_expected.to contain_exec('extract trivy 0.76.2').with(
         command: ['/usr/bin/tar', '-xf', archive, '-C', "#{release}/extract", 'trivy'],
-        creates: extracted,
+        unless: [check],
       ).that_requires('Exec[verify trivy 0.76.2]')
     end
 
-    it 'installs the binary only after the extraction' do
+    it 'installs the binary only after the extraction, and only with the sha256 of the data' do
       is_expected.to contain_file("#{home}/.local/bin/trivy").with(
-        ensure: 'file', source: extracted, checksum: 'sha256', mode: '0755',
+        ensure: 'file', source: extracted, checksum: 'sha256', checksum_value: 'b' * 64, mode: '0755',
       ).that_requires('Exec[extract trivy 0.76.2]')
+    end
+
+    def check
+      ['/bin/sh', '-c', 'test "$(/usr/bin/sha256sum < "$1")" = "$2  -"', 'sh', extracted, 'b' * 64]
     end
   end
 
@@ -91,7 +104,16 @@ describe 'workstation::signed_release' do
       )
     end
 
-    it { is_expected.to contain_file("#{home}/.local/bin/trivy.exe").with(source: "file:///#{extracted}", mode: nil) }
+    it 'checks the extracted binary with PowerShell' do
+      is_expected.to contain_exec('extract trivy 0.76.2').with_unless(
+        [
+          '"C:\\WINDOWS\\system32\\WindowsPowerShell\\v1.0\\powershell.exe" "-NoProfile" "-NonInteractive" "-Command" ' \
+          "\"exit [int]((Get-FileHash -Algorithm SHA256 -LiteralPath '#{extracted}').Hash -ne '#{'d' * 64}')\"",
+        ],
+      )
+    end
+
+    it { is_expected.to contain_file("#{home}/.local/bin/trivy.exe").with(source: "file:///#{extracted}", checksum_value: 'd' * 64, mode: nil) }
   end
 
   # gives each dry run a home of its own, because rspec-puppet caches a catalog by its facts and parameters, and not by the settings
@@ -102,7 +124,7 @@ describe 'workstation::signed_release' do
     before { Puppet[:noop] = true }
 
     it 'shows the binary without a source, which does not exist yet' do
-      is_expected.to contain_file("#{home}/.local/bin/trivy").with(ensure: 'file', source: nil)
+      is_expected.to contain_file("#{home}/.local/bin/trivy").with(ensure: 'file', source: nil, checksum_value: nil)
     end
   end
 
@@ -133,9 +155,34 @@ describe 'workstation::signed_release' do
 
   context 'with a URL that is not https or file' do
     let(:facts) { on_supported_os['ubuntu-24.04-x86_64'].merge(user_home: home) }
-    let(:params) { super().merge(url_template: 'http://example.com/trivy.tar.gz') }
+    let(:params) { super().merge(assets: { 'linux-amd64' => asset('trivy').merge('url' => 'http://example.com/trivy.tar.gz') }) }
 
-    it { is_expected.to compile.and_raise_error(%r{url_template}) }
+    it { is_expected.to compile.and_raise_error(%r{url}) }
+  end
+
+  context 'without an archive for the platform' do
+    let(:facts) { on_supported_os['ubuntu-24.04-x86_64'].merge(user_home: home) }
+    let(:params) { super().merge(assets: { 'windows-amd64' => asset('trivy.exe') }) }
+
+    it { is_expected.to compile.and_raise_error(%r{workstation has no archive of trivy for linux-amd64}) }
+  end
+
+  context 'with a version that the module does not know' do
+    let(:facts) { on_supported_os['ubuntu-24.04-x86_64'].merge(user_home: home) }
+    let(:params) { super().merge(version: '0.0.0') }
+
+    it 'fails before any download, with the tool, the version, the platform and the known versions' do
+      is_expected.to compile.and_raise_error(
+        %r{workstation has no sha256 of trivy 0\.0\.0 for linux-amd64 in workstation::checksums and workstation::binary_checksums, and knows the versions 0\.76\.2},
+      )
+    end
+  end
+
+  context 'with the sha256 of the archive and without the sha256 of the binary' do
+    let(:facts) { on_supported_os['ubuntu-24.04-x86_64'].merge(user_home: home) }
+    let(:params) { super().merge(binary_checksums: {}) }
+
+    it { is_expected.to compile.and_raise_error(%r{no sha256 of trivy 0\.76\.2 for linux-amd64}) }
   end
 
   context 'with an argument that Windows would split' do

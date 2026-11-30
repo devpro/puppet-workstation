@@ -70,15 +70,15 @@ workstation::versions:
 ```
 
 `workstation::profiles` replaces the role, and the base profile always comes with it, because the other profiles install into its folders.
-A pinned tool takes only a version that the module knows, in `workstation::checksums` of `data/common.yaml`.
+A tool takes only a version that the module knows, in `workstation::checksums` of `data/common.yaml`.
 Another version fails before any download, with the versions that the module knows.
 
 ## Profiles
 
 Profile      | Tool               | Type   | What the release signs, and the check before the sha256 goes in the module
--------------|--------------------|--------|------------------------------------------------------------------------------------------------
+-------------|--------------------|--------|------------------------------------------------------------------------------------------------------------------------------------------
 `base`       | task               | pinned | A checksum file, not signed, Linux only
-`security`   | trivy              | signed | A Sigstore bundle for each archive, that `cosign verify-blob` checks at install time
+`security`   | trivy              | signed | A checksum file with a Sigstore bundle, checked, and a Sigstore bundle for each archive, that `cosign verify-blob` checks at install time
 `security`   | grype              | pinned | A checksum file with a Sigstore bundle, checked
 `security`   | osv-scanner        | pinned | A checksum file, not signed, and a SLSA provenance
 `security`   | gitleaks           | pinned | A checksum file, not signed
@@ -104,7 +104,8 @@ Each role also installs cosign, from a sha256 of the module, because `workstatio
 puppet facts show user_home workstation_sha256 --render-as json
 ```
 
-`workstation_sha256` gives the sha256 of gitleaks and trivy, for `~/.istarci/config.yml`.
+`workstation_sha256` gives the `sha256` of gitleaks, trivy, zizmor and poutine for `~/.istarci/config.yml`, from the data of the module, with the `version` that the binary of `~/.local/bin` has.
+A binary that no version of the module has shows as `untrusted`, with its sha256: this value never goes in `~/.istarci/config.yml`, and the next run replaces the binary.
 
 ## Windows with WSL
 
