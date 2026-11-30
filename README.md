@@ -21,7 +21,7 @@ Each role also installs cosign.
 
 ## Installation
 
-The module needs OpenVox 8 or 9, or Puppet Enterprise, and installs from the package of a [release](https://github.com/devpro/puppet-workstation/releases), as it is not on the Forge:
+The module needs OpenVox 8 or 9, or Puppet Enterprise, and installs from the package of a [release](https://github.com/devpro/puppet-workstation/releases), as it is not (yet) on the Forge:
 
 ```bash
 puppet module install --ignore-dependencies devpro-workstation-<version>.tar.gz
@@ -41,8 +41,8 @@ The first line shows the changes, and the second does them.
 
 ## Documentation
 
-- [Usage](docs/usage.md): the installation, the run, the facts, and Windows with WSL
-- [Design](docs/design.md): the roles, the profiles, and the checks of each release
-- [Reference](REFERENCE.md): the classes, the types and their parameters
-- [Contributing](CONTRIBUTING.md): the tools, the tasks, the tests, and a new version of a tool
+- [Usage](docs/usage.md)
+- [Design](docs/design.md)
+- [Reference](REFERENCE.md)
+- [Contributing](CONTRIBUTING.md)
 - [Backlog](docs/backlog.md)
