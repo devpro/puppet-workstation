@@ -1,8 +1,24 @@
 # Contributing
 
-## Tools
+## Setup
 
-[Tools](docs/tools.md) lists the tools to install.
+[The tools](docs/tools.md) come first.
+Then in a clone:
+
+```bash
+git clone https://github.com/devpro/puppet-workstation.git
+cd puppet-workstation
+task install
+```
+
+`task install` puts everything in `.vendor`, a folder of the clone that git ignores:
+
+- OpenVox and the other gems in `.vendor/bundle`, each after a check of its sha256 in the `CHECKSUMS` of `Gemfile.lock`
+- `.vendor/bin/puppet`, which runs OpenVox with these gems from any folder
+- the modules of the Forge that `modules.lock.yaml` gives in `.vendor/modules`, each after a check of its sha256
+- this module in `.vendor/modules`, from the package that `puppet-modulebuilder` makes
+
+Without Docker, `BUNDLE_WITHOUT=system_tests task install` leaves out the gems of the acceptance tests, with `set BUNDLE_WITHOUT=system_tests` before it in the Command Prompt.
 
 ## Tasks
 
@@ -10,13 +26,44 @@
 task install
 task check
 task acceptance
+task noop
+task apply
 ```
 
 `task check` runs the checks of the CI, and `task acceptance` the acceptance tests.
-[The usage](docs/usage.md) gives the tasks that run Puppet on the machine.
-A new module of the Forge goes in `metadata.json`, `.fixtures.yml` and `modules.lock.yaml`, with the sha256 of its archive.
+`task noop` and `task apply` build the module again from the clone before each run, so a change of the code is in the next run, with the data of the module or `HIERA_CONFIG=<file>`.
+`task` alone lists all the tasks.
+
+## Run the clone with puppet apply
+
+`puppet apply` runs the module of the clone when `puppet.conf` gives `.vendor/modules` first, with the module of the last `task noop`, `task apply` or `task install`:
+
+```bash
+mkdir -p ~/.puppetlabs/etc/puppet
+printf '[main]\nbasemodulepath = <clone>/.vendor/modules:$codedir/modules\n' >> ~/.puppetlabs/etc/puppet/puppet.conf
+```
+
+On Windows, in the Command Prompt, `;` separates the folders:
+
+```bat
+mkdir "%USERPROFILE%\.puppetlabs\etc\puppet"
+(echo [main]& echo basemodulepath = <clone>\.vendor\modules;$codedir\modules) >> "%USERPROFILE%\.puppetlabs\etc\puppet\puppet.conf"
+```
+
+`puppet config print modulepath` then gives `<clone>/.vendor/modules` first.
+On Windows, the clone is a folder of Windows: with a folder of WSL, `\\wsl.localhost\...`, `puppet module list` shows the module, but Puppet does not load its facts, and the run fails on a `bin_dir` of `/.local/bin`.
+A copy of `.vendor/modules` of the clone of WSL in a folder of Windows works, and the copy is made again after each change.
+
+`task build` makes the same package as a release, in `pkg`, to test the install of a release before it exists, in a temporary `HOME`, and `USERPROFILE` on Windows:
+
+```bash
+puppet module install --ignore-dependencies <clone>/pkg/devpro-workstation-<version>.tar.gz
+```
+
+## Dependencies
+
+A new module of the Forge goes in `metadata.json`, `.fixtures.yml` and `modules.lock.yaml`, with the sha256 of its archive, and in [the install of the usage](docs/usage.md#install), which `spec/unit/usage_doc_spec.rb` checks.
 The sha256 of the archive that `https://forgeapi.puppet.com/v3/files/<owner>-<name>-<version>.tar.gz` gives must be the `file_sha256` of `https://forgeapi.puppet.com/v3/releases/<owner>-<name>-<version>`.
-The CI also applies `examples/init.pp` two times, and the second run must change nothing.
 
 ## Releases of the tools
 
@@ -49,6 +96,8 @@ They change an archive, the bundle, the binaries of the cache and of `~/.local/b
 
 The container of `spec/acceptance/nodesets/ubuntu2404-64.yml` has no systemd and no privileges, so `task acceptance` leaves the machine as it was, also on WSL.
 A privileged container with systemd, the default of Beaker, replaces the entries of `/proc/sys/fs/binfmt_misc`, which removes the WSL interop.
+`task acceptance` installs the agent of OpenVox 8, and `BEAKER_PUPPET_COLLECTION=openvox9 task acceptance` the agent of OpenVox 9, as the CI does for each one.
+The gems of `Gemfile.lock` give OpenVox 9 to the other tests.
 `task acceptance` removes its container and its image, and keeps `amd64/ubuntu:24.04`.
 A run that stops before the end can leave them, which `docker ps -a --filter name=beaker` shows.
 
@@ -65,6 +114,7 @@ The CI runs the same checks on Windows Server 2025, without the tasks.
 
 `.github/workflows/pkg.yml` releases the version of `metadata.json` when a pull request goes to `main`, one time for each version.
 A pull request that changes the package gives a new version in `metadata.json`, else no release comes from it.
+[The install](docs/usage.md#install) gives the check of its signature with cosign.
 
 ## Reference
 

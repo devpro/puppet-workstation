@@ -96,9 +96,10 @@ class WorkstationModules
 
   private
 
-  # runs the puppet of the bundle with the ruby of the bundle, so that the command is the same on Linux and on Windows
+  # runs the puppet of the bundle with the ruby of the bundle, so that the command is the same on Linux and on Windows,
+  # with only the folder in the modulepath, because OpenVox 9 skips a module that another folder of the modulepath of puppet.conf has
   def puppet_install(package, dir, *options)
     system(RbConfig.ruby, Gem.bin_path('openvox', 'puppet'), 'module', 'install', package,
-           '--ignore-dependencies', '--target-dir', dir, *options, exception: true)
+           '--ignore-dependencies', '--modulepath', dir, '--target-dir', dir, *options, exception: true)
   end
 end

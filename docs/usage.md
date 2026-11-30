@@ -1,106 +1,214 @@
 # Usage
 
-Any user installs the tools of a workstation with one clone, on Linux, on Windows, or on Windows with WSL, as the user and without root access.
-chade then reads the module and the last run, writes the data of each system in its store, and gives the line of Puppet that applies it.
+The module installs the tools of a workstation as the user, without root access, on Linux, on Windows, and on Windows with WSL.
 
 ## Install
 
-[The tools](tools.md) come first: git, Ruby, Bundler and Task.
-The clone is the tag of a release, so that every file comes from one reviewed commit:
+Each system installs, one time and as the user:
+
+Component                            | Source           | Check
+-------------------------------------|------------------|----------------------------------
+OpenVox 8                            | RubyGems         | None
+puppet-archive and puppetlabs-stdlib | The Forge        | The sha256 of `modules.lock.yaml`
+devpro-workstation                   | A GitHub release | Its signature, with cosign
+
+OpenVox 9, and Puppet Enterprise with Puppet 8, also run the module.
+The module is not on the Forge, and each [release](https://github.com/devpro/puppet-workstation/releases) gives its package.
+The packages of OpenVox, from apt or as an MSI, need root access or an administrator, so the gems of the user replace them.
+
+### Linux
+
+1. Ruby, the only step with root access, and unzip for the releases that are zip files, such as terraform:
+
+   ```bash
+   sudo apt install ruby ruby-dev libffi-dev g++ make unzip
+   ```
+
+2. OpenVox, with the commands of the gems of the user and `~/.local/bin` first on the `PATH`:
+
+   ```bash
+   gem install --user-install openvox -v '~> 8.0'
+   bin="$(ruby -e 'puts Gem.bindir(Gem.user_dir)')"
+   echo "export PATH=\"$bin:\$HOME/.local/bin:\$PATH\"" >> ~/.profile
+   . ~/.profile
+   ```
+
+   OpenVox 9 takes `-v '~> 9.0'`.
+
+3. The dependencies, after a check of their sha256:
+
+   ```bash
+   curl -fsSLO https://forgeapi.puppet.com/v3/files/puppet-archive-9.0.0.tar.gz
+   curl -fsSLO https://forgeapi.puppet.com/v3/files/puppetlabs-stdlib-10.2.0.tar.gz
+   echo "7c43711a76cbb2cb96a00a377ab4956e589c03aabca179cf0c419bf270cf3315  puppet-archive-9.0.0.tar.gz" | sha256sum -c -
+   echo "97eb4fbe0df81b38f51956840fa7cc78a7b7205ac3801bf3be25cf80a6743907  puppetlabs-stdlib-10.2.0.tar.gz" | sha256sum -c -
+   puppet module install --ignore-dependencies puppet-archive-9.0.0.tar.gz
+   puppet module install --ignore-dependencies puppetlabs-stdlib-10.2.0.tar.gz
+   ```
+
+4. The package of the latest release, and its Sigstore bundle:
+
+   ```bash
+   version=$(curl -fsSL https://api.github.com/repos/devpro/puppet-workstation/releases/latest | sed -n 's/.*"tag_name": *"v\([^"]*\)".*/\1/p')
+   package="devpro-workstation-${version}.tar.gz"
+   curl -fsSLO "https://github.com/devpro/puppet-workstation/releases/download/v${version}/${package}"
+   curl -fsSLO "https://github.com/devpro/puppet-workstation/releases/download/v${version}/${package}.sigstore.json"
+   ```
+
+5. The check of the package with [cosign](https://github.com/sigstore/cosign/releases), as Puppet does not check it:
+
+   ```bash
+   cosign verify-blob-attestation --bundle "${package}.sigstore.json" --type slsaprovenance1 \
+     --certificate-identity-regexp '^https://github\.com/devpro/github-workflow-parts/\.github/workflows/reusable-puppet-publication\.yml@' \
+     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+     --certificate-github-workflow-repository devpro/puppet-workstation \
+     --certificate-github-workflow-ref refs/heads/main \
+     "${package}"
+   ```
+
+6. The module:
+
+   ```bash
+   puppet module install --ignore-dependencies "${package}"
+   ```
+
+### Windows
+
+Each step is in the Command Prompt.
+
+1. Ruby, for the user only, without an administrator, with its `bin` folder on the `Path` of the user:
+
+   ```bat
+   winget install --id RubyInstallerTeam.RubyWithDevKit.3.2 --scope user
+   ```
+
+2. OpenVox, in a new Command Prompt, so that the `Path` has Ruby:
+
+   ```bat
+   ridk exec bash -lc "pacman -S --needed --noconfirm mingw-w64-ucrt-x86_64-libffi"
+   gem install openvox -v "~> 8.0"
+   gem install ffi -v "~> 1.17"
+   gem install minitar -v "~> 0.9"
+   ```
+
+   OpenVox 9 takes `-v "~> 9.0"`, and its gem installs ffi and minitar itself.
+
+   Package   | Why
+   ----------|------------------------------------------------------------------------------------------------
+   libffi    | Builds fiddle, and the first run of `ridk` also sets up MSYS2, so it takes longer
+   `openvox` | Puts `puppet.bat` in the `bin` folder of Ruby, which is on the `Path`, without `--user-install`
+   `ffi`     | OpenVox loads it on Windows, but its gem for Windows does not depend on it
+   `minitar` | `puppet module install` extracts a module with it on Windows, as it does not use `tar` there
+
+3. `%USERPROFILE%\.local\bin` first on the `Path` of the user, so that the tools of Puppet run before the copies of winget:
+
+   ```bat
+   rundll32 sysdm.cpl,EditEnvironmentVariables
+   ```
+
+   The window adds it to `Path` and moves it up to the first place.
+
+4. The dependencies, after a check of their sha256, as `find` fails when certutil gives another sha256:
+
+   ```bat
+   curl -fsSLO https://forgeapi.puppet.com/v3/files/puppet-archive-9.0.0.tar.gz
+   curl -fsSLO https://forgeapi.puppet.com/v3/files/puppetlabs-stdlib-10.2.0.tar.gz
+   certutil -hashfile puppet-archive-9.0.0.tar.gz SHA256 | find "7c43711a76cbb2cb96a00a377ab4956e589c03aabca179cf0c419bf270cf3315"
+   certutil -hashfile puppetlabs-stdlib-10.2.0.tar.gz SHA256 | find "97eb4fbe0df81b38f51956840fa7cc78a7b7205ac3801bf3be25cf80a6743907"
+   puppet module install --ignore-dependencies puppet-archive-9.0.0.tar.gz
+   puppet module install --ignore-dependencies puppetlabs-stdlib-10.2.0.tar.gz
+   ```
+
+5. The package of the latest release, and its Sigstore bundle, with the tag `v<version>` from the address that GitHub gives for `releases/latest`:
+
+   ```bat
+   for /f %t in ('curl -fsSLo NUL -w "%{url_effective}" https://github.com/devpro/puppet-workstation/releases/latest') do set tag=%~nxt
+   set version=%tag:~1%
+   set package=devpro-workstation-%version%.tar.gz
+   curl -fsSLO https://github.com/devpro/puppet-workstation/releases/download/%tag%/%package%
+   curl -fsSLO https://github.com/devpro/puppet-workstation/releases/download/%tag%/%package%.sigstore.json
+   ```
+
+6. The check of the package with [cosign](https://github.com/sigstore/cosign/releases):
+
+   ```bat
+   cosign verify-blob-attestation --bundle %package%.sigstore.json --type slsaprovenance1 ^
+     --certificate-identity-regexp "^https://github\.com/devpro/github-workflow-parts/\.github/workflows/reusable-puppet-publication\.yml@" ^
+     --certificate-oidc-issuer https://token.actions.githubusercontent.com ^
+     --certificate-github-workflow-repository devpro/puppet-workstation ^
+     --certificate-github-workflow-ref refs/heads/main ^
+     %package%
+   ```
+
+7. The module:
+
+   ```bat
+   puppet module install --ignore-dependencies %package%
+   ```
+
+### Windows with WSL
+
+WSL and Windows are two systems: the steps of Linux in WSL, and the steps of Windows on Windows.
+Each has its own Ruby, gems, modules, data and tools.
+On Windows, a data file in WSL has its path for Windows, `\\wsl.localhost\<distribution>\...`.
+
+### Check
+
+On each system, in a new terminal:
 
 ```bash
-git clone --branch v<version> https://github.com/devpro/puppet-workstation.git
-cd puppet-workstation
-BUNDLE_WITHOUT=system_tests task install
+puppet --version
+puppet module list
 ```
 
-On Windows, in the Command Prompt, run `set BUNDLE_WITHOUT=system_tests` before `task install`.
-Without `BUNDLE_WITHOUT=system_tests`, `task install` also installs the acceptance gems for Docker.
-
-`task install` puts everything in `.vendor`, a folder of the clone that git ignores:
-
-- OpenVox 8 and the other gems in `.vendor/bundle`, each after a check of its sha256 in the `CHECKSUMS` of `Gemfile.lock`
-- `.vendor/bin/puppet`, which runs OpenVox with these gems from any folder
-- the modules of the Forge that `modules.lock.yaml` gives in `.vendor/modules`, each after a check of its sha256
-- this module in `.vendor/modules`, from the package that `puppet-modulebuilder` makes
-
-This is the most secure way, because the trust comes only from the sha256 of a reviewed commit, as for the tools that the module installs.
-A package of OpenVox from apt needs root access and trusts the repository at install time.
-`gem install` and `puppet module install` take the newest version that the server gives, and the dependencies that it gives.
-A failure keeps the modules of the last install.
-
-## Puppet for the user
-
-`puppet` must be on the `PATH`, and Puppet must find the module, so that the line of chade runs, and chade finds the module:
-
-```bash
-echo 'export PATH="<clone>/.vendor/bin:$PATH"' >> ~/.profile
-mkdir -p ~/.puppetlabs/etc/puppet
-printf '[main]\nbasemodulepath = <clone>/.vendor/modules:$codedir/modules\n' >> ~/.puppetlabs/etc/puppet/puppet.conf
-```
-
-On Windows, in the Command Prompt, the file is `%USERPROFILE%\.puppetlabs\etc\puppet\puppet.conf`, and `;` separates the folders:
-
-```bat
-mkdir "%USERPROFILE%\.puppetlabs\etc\puppet"
-(echo [main]& echo basemodulepath = <clone>\.vendor\modules;$codedir\modules) >> "%USERPROFILE%\.puppetlabs\etc\puppet\puppet.conf"
-```
-
-Add `<clone>\.vendor\bin` to the `Path` of the user with `rundll32 sysdm.cpl,EditEnvironmentVariables`.
-
-`puppet config print modulepath` then gives `<clone>/.vendor/modules`.
-`~/.local/bin` must also come first on the `PATH`, as [the tools](tools.md) say.
+The version is 8, and the list has `devpro-workstation`, `puppet-archive` and `puppetlabs-stdlib`, in `~/.puppetlabs/etc/code/modules`.
 
 ## Run
 
-chade writes the data of a system in `<store>/<machine>/<system>/provisioning/puppet.yaml`, next to the `hiera.yaml` that reads it, and gives the two lines:
+Without data, the run applies the role `workstation::role::base`:
 
 ```bash
-puppet apply --noop --hiera_config <store>/<machine>/<system>/provisioning/hiera.yaml -e 'include workstation'
-puppet apply --hiera_config <store>/<machine>/<system>/provisioning/hiera.yaml -e 'include workstation'
+puppet apply --noop -e 'include workstation'
+puppet apply -e 'include workstation'
 ```
 
 The first line shows the changes, and the second does them.
-Without `--hiera_config`, the run uses the data of the module, the role `workstation::role::base`.
-A run as the user keeps the report at its default place, `~/.puppetlabs/opt/puppet/cache/state/last_run_report.yaml`, which chade reads.
 
-The data of a system gives only the profiles and the versions that differ from the module:
+The data of a system gives only the profiles and the versions that differ from the module.
 
-```yaml
-workstation::profiles: [base, security]
-workstation::versions:
-  trivy: "0.76.1"
-  zizmor: "1.30.1"
-```
+1. The data, in a folder of the system, for example `puppet.yaml`:
+
+   ```yaml
+   workstation::profiles: [base, security]
+   workstation::versions:
+     trivy: "0.76.1"
+     zizmor: "1.30.1"
+   ```
+
+2. The `hiera.yaml` that reads it, in the same folder:
+
+   ```yaml
+   version: 5
+   hierarchy:
+     - name: Machine
+       datadir: .
+       path: puppet.yaml
+   ```
+
+3. The run, with this `hiera.yaml`:
+
+   ```bash
+   puppet apply --noop --hiera_config <folder>/hiera.yaml -e 'include workstation'
+   puppet apply --hiera_config <folder>/hiera.yaml -e 'include workstation'
+   ```
+
+Puppet ignores a missing `--hiera_config` file without a warning, and then applies the role of the module.
+A run as the user keeps the report at its default place, `~/.puppetlabs/opt/puppet/cache/state/last_run_report.yaml`.
 
 `workstation::profiles` replaces the role, and the base profile always comes with it, because the other profiles install into its folders.
 A tool takes only a version that the module knows, in `workstation::checksums` of `data/common.yaml`.
 Another version fails before any download, with the versions that the module knows.
-
-## Profiles
-
-Profile      | Tool               | Type   | What the release signs, and the check before the sha256 goes in the module
--------------|--------------------|--------|------------------------------------------------------------------------------------------------------------------------------------------
-`base`       | task               | pinned | A checksum file, not signed, Linux only
-`security`   | trivy              | signed | A checksum file with a Sigstore bundle, checked, and a Sigstore bundle for each archive, that `cosign verify-blob` checks at install time
-`security`   | grype              | pinned | A checksum file with a Sigstore bundle, checked
-`security`   | osv-scanner        | pinned | A checksum file, not signed, and a SLSA provenance
-`security`   | gitleaks           | pinned | A checksum file, not signed
-`security`   | trufflehog         | pinned | A checksum file with a `.sig` and a certificate, checked
-`security`   | zizmor             | pinned | No checksum file, the digest of GitHub only
-`security`   | poutine            | pinned | A checksum file with a Sigstore bundle, checked, Linux only
-`kubernetes` | kubectl            | pinned | A `.sha256`, a `.sig` and a certificate for each binary, checked
-`kubernetes` | helm               | pinned | A `.sha256sum` and a GPG `.asc` for each archive, not checked
-`kubernetes` | k3d                | pinned | A checksum file, not signed
-`kubernetes` | flux               | pinned | A checksum file with a Sigstore bundle, or a `.sig` and a certificate before 2.10, checked
-`kubernetes` | kubeseal           | pinned | A checksum file, and a `.sig` of each archive with the key `cosign.pub` of the release, checked
-`kubernetes` | kubectl-oidc_login | pinned | A `.sha256` for each archive, not signed, from the release of kubelogin
-`kubernetes` | sops               | pinned | A checksum file with a Sigstore bundle, checked
-`cloud`      | terraform          | pinned | A `SHA256SUMS` with a GPG signature of HashiCorp, checked
-`cloud`      | aztfexport         | pinned | A `SHA256SUMS` with a GPG `.sig`, not checked
-
-Each role also installs cosign, from a sha256 of the module, because `workstation::signed_release` runs it.
-`workstation::role::base` gives the profiles base and security, and `workstation::role::developer` the four profiles.
+[The design](design.md) gives the profiles and their tools.
 
 ## Facts
 
@@ -111,43 +219,21 @@ puppet facts show user_home workstation_sha256 --render-as json
 `workstation_sha256` gives the `sha256` of gitleaks, trivy, zizmor and poutine for `~/.istarci/config.yml`, from the data of the module, with the `version` that the binary of `~/.local/bin` has.
 A binary that no version of the module has shows as `untrusted`, with its sha256: this value never goes in `~/.istarci/config.yml`, and the next run replaces the binary.
 
-## Windows with WSL
+## Update
 
-WSL and Windows are two systems.
-Each has its clone, its `task install`, its `puppet.conf`, its data and its tools:
-
-System  | Clone                                     | Tools
---------|-------------------------------------------|---------------------------
-WSL     | In the home of WSL, for example `~/repos` | `~/.local/bin` of WSL
-Windows | In `%USERPROFILE%`, not in `\\wsl$`       | `%USERPROFILE%\.local\bin`
-
-A clone of WSL does not run on Windows, because the gems of `.vendor` are built for Linux.
-The lines of chade for Windows name the store with its path for Windows, `\\wsl.localhost\<distribution>\...`.
-
-## Development
-
-`task noop` and `task apply` build the module again from the clone before each run, so a change of the code is in the next run, with the data of the module or `HIERA_CONFIG=<file>`.
-With the `basemodulepath` above, `puppet apply` and chade also use the module of the last `task noop`, `task apply` or `task install`.
-
-## From a release
-
-Each version of `metadata.json` that goes to `main` becomes a GitHub release, with the package that `task build` makes, its sha256 and its Sigstore bundle.
-The bundle signs the SLSA provenance of the package with the identity of the reusable workflow of github-workflow-parts, for the `main` branch of this repository:
+OpenVox, to the newest version 8:
 
 ```bash
-version=<version>
-package=devpro-workstation-${version}.tar.gz
-curl -fsSLO "https://github.com/devpro/puppet-workstation/releases/download/v${version}/${package}"
-curl -fsSLO "https://github.com/devpro/puppet-workstation/releases/download/v${version}/${package}.sigstore.json"
-cosign verify-blob-attestation --bundle "${package}.sigstore.json" --type slsaprovenance1 \
-  --certificate-identity-regexp '^https://github\.com/devpro/github-workflow-parts/\.github/workflows/reusable-puppet-publication\.yml@' \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-github-workflow-repository devpro/puppet-workstation \
-  --certificate-github-workflow-ref refs/heads/main \
-  "${package}"
+gem install --user-install openvox -v '~> 8.0'
 ```
 
-The package has no modules of the Forge and no gems, so the clone of the tag stays the way to install.
+The module, to the latest release, with the steps 4 to 6 of Linux, or 5 to 7 of Windows, after:
+
+```bash
+puppet module uninstall devpro-workstation
+```
+
+When `modules.lock.yaml` of the new release changes a dependency, `puppet module uninstall` of that dependency comes after the module, then step 3 of Linux, or 4 of Windows, again.
 
 ## Later
 

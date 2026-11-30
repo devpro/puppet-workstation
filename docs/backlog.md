@@ -32,7 +32,7 @@ A pinned version and the updater of the tool fight, so the profile must install 
 ### Configuration of the user, in a new git profile
 
 - `core.autocrlf false` and `core.longpaths true` in `~/.gitconfig`, on Linux and on Windows
-- `%USERPROFILE%\.local\bin` first on the `Path` of the user, in `HKCU\Environment`, which [docs/tools.md](tools.md) asks to set by hand
+- `%USERPROFILE%\.local\bin` first on the `Path` of the user, in `HKCU\Environment`, which [the usage](usage.md#windows) asks to set by hand
 
 ### Packages of the system, with root access or an administrator
 
@@ -49,4 +49,4 @@ The drivers and the tools of Dell and Intel stay out of the module.
 
 ## Fixes
 
-- `task apply` exits with 0 when a resource fails, because `puppet apply` without `--detailed-exitcodes` does, so a caller such as chade must read the log or the report.
+- `task apply` exits with 0 when a resource fails, because `puppet apply` without `--detailed-exitcodes` does, so a caller must read the log or the report.

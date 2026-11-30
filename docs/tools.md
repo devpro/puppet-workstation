@@ -1,45 +1,69 @@
 # Tools
 
-Puppet runs from the gems of the repository, so the machine needs no Puppet agent.
-Only apt on Linux needs root access.
+The tools to work on the module, from a clone.
+A user of the module needs only [the install of the usage](usage.md#install).
 
 ## Linux
 
-Tool              | Use                                                | Installation
-------------------|----------------------------------------------------|-----------------------------------------------------------------------------------------
-git               | Clones the repository and the modules of the tests | `sudo apt install git`
-tar               | Extracts the archive of a release                  | Installed with Ubuntu
-unzip             | Extracts the zip file of a release                 | `sudo apt install unzip`, installed with Ubuntu Desktop
-Ruby 3.2 or later | Runs OpenVox, the checks and the tests             | `sudo apt install ruby ruby-dev libffi-dev g++ make`
-Bundler 4.1.1     | Installs the gems of `Gemfile.lock`                | `gem install --user-install bundler -v 4.1.1`
-Task              | Runs the tasks of `Taskfile.yml`                   | A release of [go-task/task](https://github.com/go-task/task/releases), in `~/.local/bin`
-Docker            | Runs the containers of the acceptance tests        | [Docker Engine](https://docs.docker.com/engine/install/ubuntu/)
-IstarCI           | Runs the CI on the machine before a push, optional | [IstarCI](https://github.com/devpro/istarci)
+Tool              | Use
+------------------|---------------------------------------------------
+git               | Clones the repository and the modules of the tests
+unzip             | Extracts the zip file of a release
+Ruby 3.2 or later | Runs OpenVox, the checks and the tests
+Bundler 4.1.1     | Installs the gems of `Gemfile.lock`
+Task              | Runs the tasks of `Taskfile.yml`
+Docker            | Runs the containers of the acceptance tests
+IstarCI           | Runs the CI on the machine before a push, optional
+
+apt is the only step with root access:
+
+```bash
+sudo apt install git unzip ruby ruby-dev libffi-dev g++ make
+```
 
 `ruby-dev`, `libffi-dev`, `g++` and `make` build the native extensions of some gems.
-The version of Bundler is the one under `BUNDLED WITH` in `Gemfile.lock`.
 
-The user gem bin folder, `ruby -e 'puts Gem.bindir(Gem.user_dir)'`, and `~/.local/bin` must come before `/usr/bin` on the `PATH`, so that `bundle`, `task` and the tools of Puppet run before the copies of apt.
+Then as the user, with Task from a release of [go-task/task](https://github.com/go-task/task/releases) in `~/.local/bin`:
+
+```bash
+gem install --user-install bundler -v 4.1.1
+bin="$(ruby -e 'puts Gem.bindir(Gem.user_dir)')"
+echo "export PATH=\"$bin:\$HOME/.local/bin:\$PATH\"" >> ~/.profile
+. ~/.profile
+```
+
+The version of Bundler is the one under `BUNDLED WITH` in `Gemfile.lock`.
+The user gem bin folder and `~/.local/bin` come before `/usr/bin` on the `PATH`, so that `bundle`, `task` and the tools of Puppet run before the copies of apt.
+[Docker Engine](https://docs.docker.com/engine/install/ubuntu/) and [IstarCI](https://github.com/devpro/istarci) have their own installation.
 
 ## Windows
 
-Tool          | Use                                                | Installation
---------------|----------------------------------------------------|-----------------------------------------------------------------------------------
-Git           | Clones the repository and the modules of the tests | `winget install --id Git.Git`
-tar           | Extracts the archive of a release                  | Installed with Windows, in `C:\Windows\System32`
-Ruby 3.2      | Runs OpenVox, the checks and the tests             | `winget install --id RubyInstallerTeam.RubyWithDevKit.3.2 --scope user`
-Bundler 4.1.1 | Installs the gems of `Gemfile.lock`                | `gem install bundler -v 4.1.1`, in a new Command Prompt
-Task          | Runs the tasks of `Taskfile.yml`                   | `winget install --id Task.Task`
-libffi        | Builds fiddle, a gem that OpenVox needs            | `ridk exec bash -lc "pacman -S --needed --noconfirm mingw-w64-ucrt-x86_64-libffi"`
+Tool          | Use
+--------------|------------------------------------------------------------
+Git           | Clones the repository and the modules of the tests
+tar           | Extracts the archive of a release, in `C:\Windows\System32`
+Ruby 3.2      | Runs OpenVox, the checks and the tests
+Bundler 4.1.1 | Installs the gems of `Gemfile.lock`
+Task          | Runs the tasks of `Taskfile.yml`
+libffi        | Builds fiddle, a gem that OpenVox needs
 
-libffi is an MSYS2 package of the Ruby DevKit.
-Without it, each `bundle install` asks pacman to install it in the folder of Ruby.
-Install it one time, in a Command Prompt:
+In the Command Prompt:
+
+```bat
+winget install --id Git.Git
+winget install --id RubyInstallerTeam.RubyWithDevKit.3.2 --scope user
+winget install --id Task.Task
+```
+
+Then in a new Command Prompt, so that the `Path` has Git, Ruby and Task:
 
 ```bat
 ridk exec bash -lc "pacman -S --needed --noconfirm mingw-w64-ucrt-x86_64-libffi"
+gem install bundler -v 4.1.1
 ```
 
+libffi is an MSYS2 package of the Ruby DevKit.
+Without it, each `bundle install` asks pacman to install it in the folder of Ruby.
 The first login shell of MSYS2, `bash -l`, also makes the first setup of MSYS2 and the keyring that pacman needs, so the first run is longer.
 pacman then checks the keys and the integrity of the package before the installation.
 

@@ -37,9 +37,14 @@ jobs:
       sonar-token: ${{ secrets.SONAR_TOKEN }}
 
   acceptance:
-    name: Acceptance
+    name: Acceptance (${{ matrix.collection }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # tests each major version of metadata.json, because the gems of Gemfile.lock give only the newest one
+    strategy:
+      fail-fast: false
+      matrix:
+        collection: [openvox8, openvox9]
     steps:
       # clones the module next to the workflow parts, as the quality job does
       - name: Clone repository
@@ -63,4 +68,5 @@ jobs:
         working-directory: source
         env:
           BEAKER_SETFILE: spec/acceptance/nodesets/ubuntu2404-64.yml
+          BEAKER_PUPPET_COLLECTION: ${{ matrix.collection }}
         run: bundle exec rake beaker

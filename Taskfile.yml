@@ -1,6 +1,6 @@
 version: '3'
 
-# runs each workflow of docs/usage.md and CONTRIBUTING.md as one command, and task alone lists them
+# runs each workflow of CONTRIBUTING.md as one command, and task alone lists them
 
 env:
   # keeps the gems in a hidden folder of the repository, next to the modules of task install, because the checks of voxpupuli-test do not read .vendor
@@ -50,7 +50,7 @@ tasks:
       - bundle exec rake beaker
 
   windows:
-    desc: Run from WSL the tasks of docs/usage.md on Windows, in a temporary folder, then check that Windows is as it was
+    desc: Run from WSL the tasks of CONTRIBUTING.md on Windows, in a temporary folder, then check that Windows is as it was
     cmds:
       - scripts/check_windows.sh
 
