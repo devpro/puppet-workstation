@@ -1,0 +1,8 @@
+.bundle/
+.vendor/
+spec/fixtures/modules/
+log/
+junit/
+pkg/
+doc/
+.yardoc/

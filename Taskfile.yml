@@ -1,0 +1,83 @@
+version: '3'
+
+# runs each workflow of CONTRIBUTING.md as one command, and task alone lists them
+
+env:
+  # keeps the gems in a hidden folder of the repository, next to the modules of task install, because the checks of voxpupuli-test do not read .vendor
+  BUNDLE_PATH: .vendor/bundle
+
+tasks:
+
+  default:
+    cmds:
+      - task --list
+
+  # writes the folder of the gems in .bundle/config too, so that .vendor/bin/puppet finds the gems outside of a task
+  install:
+    desc: Install the gems of Gemfile.lock and the modules of modules.lock.yaml, after a check of their checksums, and .vendor/bin/puppet
+    cmds:
+      - bundle config set --local path .vendor/bundle
+      - bundle config set --local bin .vendor/bin
+      - bundle install
+      - bundle binstubs openvox --all-platforms --force
+      - bundle exec rake modules:install
+
+  build:
+    desc: Build the package of the module in pkg, with its sha256, as a release gives it
+    cmds:
+      - bundle exec rake modules:package
+
+  lint:
+    desc: Run puppet-lint and RuboCop
+    cmds:
+      - bundle exec rake lint rubocop
+
+  test:
+    desc: Run the rspec-puppet tests
+    cmds:
+      - bundle exec rake spec
+
+  check:
+    desc: Run the checks of the CI, except the acceptance test
+    cmds:
+      - bundle exec rake check validate lint rubocop spec
+
+  acceptance:
+    desc: Run the acceptance tests of spec/acceptance with Beaker, in a Docker container of Ubuntu 24.04, without systemd and without privileges
+    env:
+      BEAKER_SETFILE: spec/acceptance/nodesets/ubuntu2404-64.yml
+    cmds:
+      - bundle exec rake beaker
+
+  windows:
+    desc: Run from WSL the tasks of CONTRIBUTING.md on Windows, in a temporary folder, then check that Windows is as it was
+    cmds:
+      - scripts/check_windows.sh
+
+  binaries:
+    desc: Print the sha256 of the binary in each archive that workstation::binary_checksums lacks, after a check of the sha256 of the archive
+    cmds:
+      - bundle exec rake checksums:binaries
+
+  reference:
+    desc: Generate REFERENCE.md from the comments of the code, which rake validate checks
+    cmds:
+      - bundle exec rake strings:generate:reference
+
+  # gives --hiera_config only with HIERA_CONFIG, so that a run without it uses the data of the module
+  noop:
+    desc: Show what Puppet changes on this machine, without a change, HIERA_CONFIG=<file> giving the data of the machine
+    cmds:
+      - bundle exec rake modules:refresh
+      - bundle exec puppet apply --noop --modulepath .vendor/modules {{if .HIERA_CONFIG}}--hiera_config "{{.HIERA_CONFIG}}"{{end}} -e 'include workstation'
+
+  apply:
+    desc: Install the tools of the role on this machine, HIERA_CONFIG=<file> giving the data of the machine
+    cmds:
+      - bundle exec rake modules:refresh
+      - bundle exec puppet apply --modulepath .vendor/modules {{if .HIERA_CONFIG}}--hiera_config "{{.HIERA_CONFIG}}"{{end}} -e 'include workstation'
+
+  facts:
+    desc: Show the facts of the module, such as the sha256 of the tools for IstarCI
+    cmds:
+      - bundle exec puppet facts show user_home workstation_sha256 --modulepath .vendor/modules

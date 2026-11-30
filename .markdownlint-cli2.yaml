@@ -1,0 +1,9 @@
+gitignore: true
+ignores:
+  - CLAUDE.md
+  # leaves the file that puppet-strings generates, which rake validate checks
+  - REFERENCE.md
+config:
+  default: true
+  MD013:
+    line_length: 240

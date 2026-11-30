@@ -1,0 +1,10 @@
+---
+# pins each module of the Forge that this module needs, with the sha256 of its archive,
+# so that the trust comes from a reviewed commit, and not from the Forge at install time
+modules:
+  puppet-archive:
+    version: 9.0.0
+    sha256: 7c43711a76cbb2cb96a00a377ab4956e589c03aabca179cf0c419bf270cf3315
+  puppetlabs-stdlib:
+    version: 10.2.0
+    sha256: 97eb4fbe0df81b38f51956840fa7cc78a7b7205ac3801bf3be25cf80a6743907
