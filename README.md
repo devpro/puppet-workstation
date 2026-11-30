@@ -3,6 +3,39 @@
 Puppet module to manage a workstation, on Ubuntu and on Windows.
 The CI applies the examples on Ubuntu 24.04 and on Windows Server 2025, and `task windows` runs the tasks on a Windows 11 desktop, from WSL.
 
+## Install
+
+Puppet is OpenVox 8, from the gems of the clone, so the machine needs no Puppet agent and no package of Puppet.
+Ruby, Bundler, git and Task come first, then `task install` installs OpenVox and the modules in `.vendor`, after a check of their sha256.
+
+On Linux, with Task from a release of [go-task/task](https://github.com/go-task/task/releases) in `~/.local/bin`:
+
+```bash
+sudo apt install git unzip ruby ruby-dev libffi-dev g++ make
+sudo gem install bundler -v 4.1.1
+git clone --branch v<version> https://github.com/devpro/puppet-workstation.git
+cd puppet-workstation
+task install
+.vendor/bin/puppet --version
+```
+
+On Windows, in PowerShell:
+
+```powershell
+winget install --id Git.Git
+winget install RubyInstallerTeam.RubyWithDevKit.3.2
+winget install --id Task.Task
+# in a new terminal, so that the Path has Ruby
+gem install bundler -v 4.1.1
+ridk exec bash -lc 'pacman -S --needed --noconfirm mingw-w64-ucrt-x86_64-libffi'
+git clone --branch v<version> https://github.com/devpro/puppet-workstation.git
+cd puppet-workstation
+task install
+.vendor\bin\puppet --version
+```
+
+[The usage](docs/usage.md#puppet-for-the-user) then puts `puppet` on the `PATH` and gives the run, and [the tools](docs/tools.md) explain each prerequisite.
+
 ## Design
 
 A machine has one role, `workstation::role`, given by its own Hiera data.
