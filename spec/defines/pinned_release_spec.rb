@@ -58,6 +58,7 @@ describe 'workstation::pinned_release' do
         checksum_verify: true,
         creates: nil,
         cleanup: false,
+        download_options: ['--retry', '3', '--retry-all-errors'],
       )
     end
 

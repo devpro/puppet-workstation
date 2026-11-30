@@ -43,6 +43,7 @@ A tool takes only a version that `workstation::checksums` knows, so that its sha
 `workstation::binary_checksums` gives the sha256 of the binary in each archive, from the archive of the official release.
 Each run checks the archive, the binary of the cache and the binary of `~/.local/bin`.
 A file that differs is downloaded, extracted or copied again, so that a binary that changed on the disk is never installed or kept.
+On Linux, curl tries a failed download of an archive three more times, so that a single failure of the server does not stop the run.
 
 ## Checks of each tool
 

@@ -58,6 +58,12 @@ describe 'workstation::signed_release' do
                                             .that_requires('Exec[remove bundle trivy 0.76.2]')
     end
 
+    it 'retries each download with curl' do
+      retry_options = ['--retry', '3', '--retry-all-errors']
+      is_expected.to contain_archive(archive).with_download_options(retry_options)
+      is_expected.to contain_archive(bundle).with_download_options(retry_options)
+    end
+
     it 'checks the signature with cosign, without a shell' do
       is_expected.to contain_exec('verify trivy 0.76.2').with(
         command: [

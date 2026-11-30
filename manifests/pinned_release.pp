@@ -118,6 +118,10 @@ define workstation::pinned_release (
       },
     }
 
+    # retries a download that fails on Linux, also on an HTTP status that curl does not see as temporary, such as the 618 of GitHub,
+    # because a single failure of the server stops the install, and the Ruby download of archive on Windows ignores these options
+    $download_options = ['--retry', '3', '--retry-all-errors']
+
     file { [$release_dir, $version_dir, $extract_dir]:
       ensure => directory,
     }
@@ -125,12 +129,13 @@ define workstation::pinned_release (
     # checks the kept archive on each run, and downloads it again when its sha256 differs,
     # so that an extraction reads only the archive of the data, and a second run downloads nothing
     archive { $archive_path:
-      source          => $url,
-      checksum        => $sha256,
-      checksum_type   => 'sha256',
-      checksum_verify => true,
-      cleanup         => false,
-      require         => File[$version_dir],
+      source           => $url,
+      checksum         => $sha256,
+      checksum_type    => 'sha256',
+      checksum_verify  => true,
+      cleanup          => false,
+      download_options => $download_options,
+      require          => File[$version_dir],
     }
 
     # extracts again when the extracted binary differs, so that a binary that changed in the cache is replaced
