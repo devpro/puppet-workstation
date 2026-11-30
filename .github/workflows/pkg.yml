@@ -18,12 +18,11 @@ permissions:
 jobs:
   publish:
     name: Publish
-    # creates the release, signs the package with the OIDC token of the run, and attests its provenance
+    # creates the release, and attests the provenance of the package with the OIDC token of the run
     permissions:
       contents: write
       id-token: write
       attestations: write
-    # TODO: pins the commit of github-workflow-parts that adds reusable-puppet-publication.yml, in the two places
-    uses: devpro/github-workflow-parts/.github/workflows/reusable-puppet-publication.yml@main
+    uses: devpro/github-workflow-parts/.github/workflows/reusable-puppet-publication.yml@115ca377b3ead6a482099a0767d28f7202defb73
     with:
-      workflow-parts-version: main
+      workflow-parts-version: 115ca377b3ead6a482099a0767d28f7202defb73

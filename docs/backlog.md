@@ -50,8 +50,3 @@ The drivers and the tools of Dell and Intel stay out of the module.
 ## Fixes
 
 - `task apply` exits with 0 when a resource fails, because `puppet apply` without `--detailed-exitcodes` does, so a caller such as chade must read the log or the report.
-
-## Releases of the module
-
-A merge to `main` publishes the package of the module as a GitHub release, with its Sigstore bundle, from a reusable workflow of [github-workflow-parts](https://github.com/devpro/github-workflow-parts).
-The workflow is not there yet, so `.github/workflows/pkg.yml` calls it at `main` until a commit of github-workflow-parts gives it.

@@ -126,15 +126,15 @@ With the `basemodulepath` above, `puppet apply` and chade also use the module of
 
 ## From a release
 
-Each version of `metadata.json` that goes to `main` becomes a GitHub release, with the package that `task build` makes, its Sigstore bundle and its sha256.
-The signature comes from the reusable workflow of github-workflow-parts, for the `main` branch of this repository:
+Each version of `metadata.json` that goes to `main` becomes a GitHub release, with the package that `task build` makes, its sha256 and its Sigstore bundle.
+The bundle signs the SLSA provenance of the package with the identity of the reusable workflow of github-workflow-parts, for the `main` branch of this repository:
 
 ```bash
 version=<version>
 package=devpro-workstation-${version}.tar.gz
 curl -fsSLO "https://github.com/devpro/puppet-workstation/releases/download/v${version}/${package}"
 curl -fsSLO "https://github.com/devpro/puppet-workstation/releases/download/v${version}/${package}.sigstore.json"
-cosign verify-blob --bundle "${package}.sigstore.json" \
+cosign verify-blob-attestation --bundle "${package}.sigstore.json" --type slsaprovenance1 \
   --certificate-identity-regexp '^https://github\.com/devpro/github-workflow-parts/\.github/workflows/reusable-puppet-publication\.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   --certificate-github-workflow-repository devpro/puppet-workstation \
