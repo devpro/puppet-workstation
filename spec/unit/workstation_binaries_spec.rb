@@ -143,4 +143,41 @@ describe WorkstationBinaries do
       expect { binaries.compute }.to output("helm 3.22.1 linux-amd64\n").to_stderr.and raise_error(RuntimeError, %r{workstation::checksums gives 0{64}})
     end
   end
+
+  # stubs the platform and system, so that the spec checks the command of each platform on Linux and on Windows
+  describe '#extract' do
+    # uses an instance that is not the subject, because the spec stubs its system
+    let(:extractor) { described_class.new(root) }
+
+    before do
+      allow(extractor).to receive(:system)
+      allow(ENV).to receive(:fetch).and_call_original
+      allow(ENV).to receive(:fetch).with('SystemRoot', 'C:/Windows').and_return('C:\\WINDOWS')
+    end
+
+    context 'on Windows' do
+      before { allow(Gem).to receive(:win_platform?).and_return(true) }
+
+      it 'uses the tar of System32, also for a zip file' do
+        extractor.send(:extract, 'C:/tmp/trivy.zip', 'trivy.exe', 'C:/tmp/extract')
+        expect(extractor).to have_received(:system).with(
+          'C:\\WINDOWS/System32/tar.exe', '-xf', 'C:/tmp/trivy.zip', '-C', 'C:/tmp/extract', 'trivy.exe', exception: true
+        )
+      end
+    end
+
+    context 'on Linux' do
+      before { allow(Gem).to receive(:win_platform?).and_return(false) }
+
+      it 'uses unzip for a zip file' do
+        extractor.send(:extract, '/tmp/trivy.zip', 'trivy.exe', '/tmp/extract')
+        expect(extractor).to have_received(:system).with('unzip', '-o', '-q', '/tmp/trivy.zip', 'trivy.exe', '-d', '/tmp/extract', exception: true)
+      end
+
+      it 'uses tar for a tar.gz file' do
+        extractor.send(:extract, '/tmp/trivy.tar.gz', 'trivy', '/tmp/extract')
+        expect(extractor).to have_received(:system).with('tar', '-xf', '/tmp/trivy.tar.gz', '-C', '/tmp/extract', 'trivy', exception: true)
+      end
+    end
+  end
 end
