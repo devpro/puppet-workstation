@@ -9,6 +9,7 @@
 #
 # Steps 2 and 3 run when the extracted binary does not have the sha256 of the binary,
 # so that a second run changes nothing, and a binary that changed in the cache is replaced.
+# The cached bundle is also removed and downloaded again before step 2, so that a bundle that changed in the cache is replaced.
 # The sha256 come from a reviewed commit, as for workstation::pinned_release, so that the signature is a second check.
 # An upgrade is a new version: a new folder of the cache, and a new binary.
 #
@@ -36,7 +37,7 @@
 # @param version
 #   the version to install
 # @param assets
-#   the archive of each platform, a .tar.gz or a .zip, with its URL, and the path of the binary in the archive
+#   the archive of each platform, a .tar.gz on Linux and a .tar.gz or a .zip on Windows, with its URL, and the path of the binary in the archive
 # @param checksums
 #   the sha256 of the archive of each platform, by version
 # @param binary_checksums
@@ -116,6 +117,24 @@ define workstation::signed_release (
     default => '/usr/bin/tar',
   }
   $extracted_check = [workstation::sha256_check($extracted, $binary_sha256)]
+  if $windows and $bundle_path =~ /'/ {
+    fail("workstation cannot remove ${bundle_path} on Windows")
+  }
+  $powershell = $windows ? {
+    true    => "${facts['os']['windows']['system32']}\\WindowsPowerShell\\v1.0\\powershell.exe",
+    default => undef,
+  }
+  $remove_bundle = $windows ? {
+    true    => [$powershell, '-NoProfile', '-NonInteractive', '-Command', "Remove-Item -Force -LiteralPath '${bundle_path}'"],
+    default => ['/usr/bin/rm', '-f', $bundle_path],
+  }
+  $bundle_present = $windows ? {
+    true    => workstation::command([
+      $powershell, '-NoProfile', '-NonInteractive', '-Command',
+      "exit [int](-not (Test-Path -LiteralPath '${bundle_path}'))",
+    ]),
+    default => ['/usr/bin/test', '-e', $bundle_path],
+  }
 
   file { [$release_dir, $version_dir, $extract_dir]:
     ensure => directory,
@@ -131,10 +150,19 @@ define workstation::signed_release (
     cleanup         => false,
     require         => File[$version_dir],
   }
+
+  # removes the cached bundle before a check when the extracted binary differs, so that a corrupted bundle is downloaded again
+  exec { "remove bundle ${title} ${version}":
+    command => workstation::command($remove_bundle),
+    onlyif  => [$bundle_present],
+    unless  => $extracted_check,
+    require => File[$version_dir],
+  }
+
   archive { $bundle_path:
     source  => "${url}${bundle_suffix}",
     cleanup => false,
-    require => File[$version_dir],
+    require => [File[$version_dir], Exec["remove bundle ${title} ${version}"]],
   }
 
   exec { "verify ${title} ${version}":

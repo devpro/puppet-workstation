@@ -50,10 +50,10 @@ describe 'workstation::signed_release' do
       expect(sha256_fact).to eq(expected)
     end
 
-    it 'marks in the fact a binary that changed, then replaces it, and the binary of the cache, with the binaries of the data' do
+    it 'marks in the fact a binary that changed, then replaces it, the binary of the cache and the bundle, with the files of the data' do
       tools = { 'trivy' => '0.76.2', 'zizmor' => '1.33.1' }
       paths = tools.flat_map { |tool, version| ["#{WorkstationAcceptance::HOME}/.cache/workstation/#{tool}/#{version}/extract/#{tool}", "#{bin_dir}/#{tool}"] }
-      on_user(paths.map { |path| "printf '#!/bin/sh\\necho tampered\\n' > #{path}" }.join(' && '))
+      on_user((paths + ["#{release}/#{archive}.sigstore.json"]).map { |path| "printf '#!/bin/sh\\necho tampered\\n' > #{path}" }.join(' && '))
       tampered = sha256_of("#{bin_dir}/zizmor")
       expect(sha256_fact.values_at('trivy', 'zizmor')).to eq([{ 'untrusted' => tampered }, { 'untrusted' => tampered }])
       apply_as_user('include workstation')

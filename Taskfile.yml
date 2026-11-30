@@ -1,9 +1,9 @@
 version: '3'
 
-# Each workflow of docs/usage.md and CONTRIBUTING.md as one command, `task` alone lists them.
+# runs each workflow of docs/usage.md and CONTRIBUTING.md as one command, and task alone lists them
 
 env:
-  # Keeps the gems in a hidden folder of the repository, next to the modules of task install, because the checks of voxpupuli-test do not read .vendor.
+  # keeps the gems in a hidden folder of the repository, next to the modules of task install, because the checks of voxpupuli-test do not read .vendor
   BUNDLE_PATH: .vendor/bundle
 
 tasks:

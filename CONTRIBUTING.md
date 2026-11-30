@@ -45,7 +45,7 @@ The acceptance tests apply the role two times, and change the version of trivy i
 They check that each failure stops the chain with its message, and keeps the binaries.
 The failures are a wrong sha256 of cosign, an archive that its signature does not sign, another identity, another OIDC issuer, and a download that fails.
 For a pinned release, they install an archive with the binary in a folder and a raw binary, from local files, then check that another sha256 stops each one.
-They change an archive, the binaries of the cache and of `~/.local/bin`, for trivy, zizmor and a local release, and check that a run replaces them, and that the fact marks them before.
+They change an archive, the bundle, the binaries of the cache and of `~/.local/bin`, for trivy, zizmor and a local release, and check that a run replaces them, and that the fact marks them before.
 
 The container of `spec/acceptance/nodesets/ubuntu2404-64.yml` has no systemd and no privileges, so `task acceptance` leaves the machine as it was, also on WSL.
 A privileged container with systemd, the default of Beaker, replaces the entries of `/proc/sys/fs/binfmt_misc`, which removes the WSL interop.
@@ -56,7 +56,7 @@ A run that stops before the end can leave them, which `docker ps -a --filter nam
 
 `task windows` runs `scripts/check_windows.sh` from WSL, with the Ruby, Bundler and tar of Windows, before a push.
 It copies the files of the clone under `%TEMP%`, downloads Task after a check of its sha256, and runs `task install`, `task test`, `task noop`, `task apply` two times, `trivy.exe`, `gitleaks.exe`, `osv-scanner.exe` and `task facts`.
-It then changes `gitleaks.exe` in the cache and in `.local\bin`, checks that `task facts` marks it, and that `task apply` replaces it.
+It then changes `gitleaks.exe` and `trivy.exe` in the cache and in `.local\bin`, checks that `task facts` marks them, and that `task apply` replaces them.
 `HOME`, `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `TEMP` and `TMP` point into that folder, which the script removes at the end.
 It stops before a run when libffi of [the tools](docs/tools.md) is missing, and fails when the profile, the folder of Ruby or `C:\ProgramData` changed.
 The CI runs the same checks on Windows Server 2025, without the tasks.

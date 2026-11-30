@@ -8,30 +8,45 @@ The CI applies the examples on Ubuntu 24.04 and on Windows Server 2025, and `tas
 Puppet is OpenVox 8, from the gems of the clone, so the machine needs no Puppet agent and no package of Puppet.
 Ruby, Bundler, git and Task come first, then `task install` installs OpenVox and the modules in `.vendor`, after a check of their sha256.
 
-On Linux, with Task from a release of [go-task/task](https://github.com/go-task/task/releases) in `~/.local/bin`:
+On Linux, apt is the only step with root access, with Task from a release of [go-task/task](https://github.com/go-task/task/releases) in `~/.local/bin`:
 
 ```bash
 sudo apt install git unzip ruby ruby-dev libffi-dev g++ make
-sudo gem install bundler -v 4.1.1
-git clone --branch v<version> https://github.com/devpro/puppet-workstation.git
-cd puppet-workstation
-task install
-.vendor/bin/puppet --version
 ```
 
-On Windows, in PowerShell:
+Then as the user:
 
-```powershell
-winget install --id Git.Git
-winget install RubyInstallerTeam.RubyWithDevKit.3.2
-winget install --id Task.Task
-# in a new terminal, so that the Path has Ruby
-gem install bundler -v 4.1.1
-ridk exec bash -lc 'pacman -S --needed --noconfirm mingw-w64-ucrt-x86_64-libffi'
+```bash
+gem install --user-install bundler -v 4.1.1
+bin="$(ruby -e 'puts Gem.bindir(Gem.user_dir)')"
+echo "export PATH=\"$bin:\$HOME/.local/bin:\$PATH\"" >> ~/.profile
+. ~/.profile
 git clone --branch v<version> https://github.com/devpro/puppet-workstation.git
 cd puppet-workstation
+BUNDLE_WITHOUT=system_tests task install
+.vendor/bin/puppet --version
+.vendor/bin/puppet module list --modulepath .vendor/modules
+```
+
+On Windows, in the Command Prompt:
+
+```bat
+winget install --id Git.Git
+winget install --id RubyInstallerTeam.RubyWithDevKit.3.2 --scope user
+winget install --id Task.Task
+```
+
+Then in a new Command Prompt, so that the `Path` has Git, Ruby and Task:
+
+```bat
+ridk exec bash -lc "pacman -S --needed --noconfirm mingw-w64-ucrt-x86_64-libffi"
+gem install bundler -v 4.1.1
+git clone --branch v<version> https://github.com/devpro/puppet-workstation.git
+cd puppet-workstation
+set BUNDLE_WITHOUT=system_tests
 task install
 .vendor\bin\puppet --version
+.vendor\bin\puppet module list --modulepath .vendor\modules
 ```
 
 [The usage](docs/usage.md#puppet-for-the-user) then puts `puppet` on the `PATH` and gives the run, and [the tools](docs/tools.md) explain each prerequisite.

@@ -11,8 +11,11 @@ The clone is the tag of a release, so that every file comes from one reviewed co
 ```bash
 git clone --branch v<version> https://github.com/devpro/puppet-workstation.git
 cd puppet-workstation
-task install
+BUNDLE_WITHOUT=system_tests task install
 ```
+
+On Windows, in the Command Prompt, run `set BUNDLE_WITHOUT=system_tests` before `task install`.
+Without `BUNDLE_WITHOUT=system_tests`, `task install` also installs the acceptance gems for Docker.
 
 `task install` puts everything in `.vendor`, a folder of the clone that git ignores:
 
@@ -36,13 +39,14 @@ mkdir -p ~/.puppetlabs/etc/puppet
 printf '[main]\nbasemodulepath = <clone>/.vendor/modules:$codedir/modules\n' >> ~/.puppetlabs/etc/puppet/puppet.conf
 ```
 
-On Windows, in PowerShell, the file is `%USERPROFILE%\.puppetlabs\etc\puppet\puppet.conf`, and `;` separates the folders:
+On Windows, in the Command Prompt, the file is `%USERPROFILE%\.puppetlabs\etc\puppet\puppet.conf`, and `;` separates the folders:
 
-```powershell
-[Environment]::SetEnvironmentVariable('Path', "<clone>\.vendor\bin;" + [Environment]::GetEnvironmentVariable('Path', 'User'), 'User')
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.puppetlabs\etc\puppet" | Out-Null
-Add-Content "$env:USERPROFILE\.puppetlabs\etc\puppet\puppet.conf" "[main]`nbasemodulepath = <clone>\.vendor\modules;`$codedir\modules"
+```bat
+mkdir "%USERPROFILE%\.puppetlabs\etc\puppet"
+(echo [main]& echo basemodulepath = <clone>\.vendor\modules;$codedir\modules) >> "%USERPROFILE%\.puppetlabs\etc\puppet\puppet.conf"
 ```
+
+Add `<clone>\.vendor\bin` to the `Path` of the user with `rundll32 sysdm.cpl,EditEnvironmentVariables`.
 
 `puppet config print modulepath` then gives `<clone>/.vendor/modules`.
 `~/.local/bin` must also come first on the `PATH`, as [the tools](tools.md) say.

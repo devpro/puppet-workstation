@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'digest'
+require 'fileutils'
 require 'tmpdir'
 require 'yaml'
 require_relative 'workstation_modules'

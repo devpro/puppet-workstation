@@ -497,6 +497,7 @@ The steps run in this order, and a failure stops the next ones, so that the bina
 
 Steps 2 and 3 run when the extracted binary does not have the sha256 of the binary,
 so that a second run changes nothing, and a binary that changed in the cache is replaced.
+The cached bundle is also removed and downloaded again before step 2, so that a bundle that changed in the cache is replaced.
 The sha256 come from a reviewed commit, as for workstation::pinned_release, so that the signature is a second check.
 An upgrade is a new version: a new folder of the cache, and a new binary.
 
@@ -551,7 +552,7 @@ the version to install
 
 Data type: `Workstation::Release`
 
-the archive of each platform, a .tar.gz or a .zip, with its URL, and the path of the binary in the archive
+the archive of each platform, a .tar.gz on Linux and a .tar.gz or a .zip on Windows, with its URL, and the path of the binary in the archive
 
 ##### <a name="-workstation--signed_release--checksums"></a>`checksums`
 

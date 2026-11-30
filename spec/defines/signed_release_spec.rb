@@ -49,7 +49,13 @@ describe 'workstation::signed_release' do
       is_expected.to contain_archive(archive).with(
         source: 'https://example.com/v0.76.2/trivy_0.76.2.tar.gz', checksum: 'a' * 64, checksum_type: 'sha256', checksum_verify: true, creates: nil, cleanup: false,
       )
+      is_expected.to contain_exec('remove bundle trivy 0.76.2').with(
+        command: ['/usr/bin/rm', '-f', bundle],
+        onlyif: [['/usr/bin/test', '-e', bundle]],
+        unless: [check],
+      )
       is_expected.to contain_archive(bundle).with(source: 'https://example.com/v0.76.2/trivy_0.76.2.tar.gz.sigstore.json', creates: nil)
+                                            .that_requires('Exec[remove bundle trivy 0.76.2]')
     end
 
     it 'checks the signature with cosign, without a shell' do
@@ -109,6 +115,17 @@ describe 'workstation::signed_release' do
         [
           '"C:\\WINDOWS\\system32\\WindowsPowerShell\\v1.0\\powershell.exe" "-NoProfile" "-NonInteractive" "-Command" ' \
           "\"exit [int]((Get-FileHash -Algorithm SHA256 -LiteralPath '#{extracted}').Hash -ne '#{'d' * 64}')\"",
+        ],
+      )
+    end
+
+    it 'removes a cached bundle with PowerShell before a check' do
+      is_expected.to contain_exec('remove bundle trivy 0.76.2').with(
+        command: '"C:\\WINDOWS\\system32\\WindowsPowerShell\\v1.0\\powershell.exe" "-NoProfile" "-NonInteractive" "-Command" ' \
+                 "\"Remove-Item -Force -LiteralPath '#{bundle}'\"",
+        onlyif: [
+          '"C:\\WINDOWS\\system32\\WindowsPowerShell\\v1.0\\powershell.exe" "-NoProfile" "-NonInteractive" "-Command" ' \
+          "\"exit [int](-not (Test-Path -LiteralPath '#{bundle}'))\"",
         ],
       )
     end
@@ -190,5 +207,12 @@ describe 'workstation::signed_release' do
     let(:params) { super().merge(identity_regexp: '^a" "b') }
 
     it { is_expected.to compile.and_raise_error(%r{cannot give the argument}) }
+  end
+
+  context 'with a bundle path that has a single quote on Windows' do
+    let(:facts) { on_supported_os['windows-11-x86_64'].merge(user_home: 'C:/Users/runner') }
+    let(:params) { super().merge(bundle_suffix: ".sig'store.json") }
+
+    it { is_expected.to compile.and_raise_error(%r{cannot remove}) }
   end
 end
