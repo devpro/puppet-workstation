@@ -2,6 +2,7 @@
 
 require 'digest'
 require 'fileutils'
+require 'json'
 require 'net/http'
 require 'rbconfig'
 require 'tmpdir'
@@ -55,6 +56,22 @@ class WorkstationModules
     Dir.mktmpdir('workstation-package') do |package_dir|
       puppet_install(Puppet::Modulebuilder::Builder.new(root, package_dir).build, dir, '--force')
     end
+  end
+
+  # sets the next patch version in metadata.json, and changes only that line, so that the rest of the file stays as it is
+  def bump
+    file = File.join(root, 'metadata.json')
+    text = File.read(file)
+    version = JSON.parse(text).fetch('version')
+    major, minor, patch = version.match(%r{\A(\d+)\.(\d+)\.(\d+)\z})&.captures&.map(&:to_i)
+    raise "metadata.json has the version #{version}, which is not major.minor.patch" if major.nil?
+
+    line = %("version": "#{version}")
+    raise "metadata.json has #{line} more than one time" unless text.scan(line).one?
+
+    bumped = "#{major}.#{minor}.#{patch + 1}"
+    File.write(file, text.sub(line, %("version": "#{bumped}")))
+    bumped
   end
 
   # builds the package of a release, and writes its sha256 in the form of sha256sum, so that sha256sum --check reads it

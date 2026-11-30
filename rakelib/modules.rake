@@ -13,6 +13,11 @@ namespace :modules do
     puts WorkstationModules.new(File.expand_path('..', __dir__)).package
   end
 
+  desc 'Set the next patch version in metadata.json'
+  task :bump do
+    puts WorkstationModules.new(File.expand_path('..', __dir__)).bump
+  end
+
   desc 'Install this module again in .vendor/modules, from its package'
   task :refresh do
     WorkstationModules.new(File.expand_path('..', __dir__)).refresh
