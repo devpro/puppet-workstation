@@ -70,9 +70,11 @@ class WorkstationBinaries
 
   private
 
-  # uses unzip on Linux, because GNU tar reads no zip file, and tar on Windows, which reads a zip file too
+  # uses the tar of Windows, because GNU tar on PATH reads a drive letter as a host, and unzip on Linux, because GNU tar reads no zip file
   def extract(archive, member, dir)
-    command = if archive.end_with?('.zip') && !Gem.win_platform?
+    command = if Gem.win_platform?
+                [File.join(ENV.fetch('SystemRoot', 'C:/Windows'), 'System32', 'tar.exe'), '-xf', archive, '-C', dir, member]
+              elsif archive.end_with?('.zip')
                 ['unzip', '-o', '-q', archive, member, '-d', dir]
               else
                 ['tar', '-xf', archive, '-C', dir, member]
