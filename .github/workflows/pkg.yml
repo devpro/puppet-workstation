@@ -23,6 +23,6 @@ jobs:
       contents: write
       id-token: write
       attestations: write
-    uses: devpro/github-workflow-parts/.github/workflows/reusable-puppet-publication.yml@115ca377b3ead6a482099a0767d28f7202defb73
+    uses: devpro/github-workflow-parts/.github/workflows/reusable-puppet-publication.yml@3383097f9def1240f0da277934cd3b8af5e88a9b
     with:
-      workflow-parts-version: 115ca377b3ead6a482099a0767d28f7202defb73
+      workflow-parts-version: 3383097f9def1240f0da277934cd3b8af5e88a9b

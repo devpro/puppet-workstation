@@ -19,14 +19,14 @@ permissions:
 jobs:
   markup-lint:
     name: Markup
-    uses: devpro/github-workflow-parts/.github/workflows/reusable-markup-lint.yml@476dc96e0840517bd61d0e8b2d9f9ee5fb8472fa
+    uses: devpro/github-workflow-parts/.github/workflows/reusable-markup-lint.yml@3383097f9def1240f0da277934cd3b8af5e88a9b
 
   quality:
     name: Quality
-    uses: devpro/github-workflow-parts/.github/workflows/reusable-puppet-quality.yml@476dc96e0840517bd61d0e8b2d9f9ee5fb8472fa
+    uses: devpro/github-workflow-parts/.github/workflows/reusable-puppet-quality.yml@3383097f9def1240f0da277934cd3b8af5e88a9b
     with:
       acceptance-enabled: true
-      workflow-parts-version: 476dc96e0840517bd61d0e8b2d9f9ee5fb8472fa
+      workflow-parts-version: 3383097f9def1240f0da277934cd3b8af5e88a9b
       # analyses only where SONAR_HOST_URL gives a Sonar server, such as the local SonarQube of IstarCI, because this module has no SonarCloud project
       sonar-enabled: ${{ vars.SONAR_HOST_URL != '' }}
       sonar-host-url: ${{ vars.SONAR_HOST_URL }}
@@ -56,7 +56,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: devpro/github-workflow-parts
-          ref: 476dc96e0840517bd61d0e8b2d9f9ee5fb8472fa
+          ref: 3383097f9def1240f0da277934cd3b8af5e88a9b
           path: workflow-parts
           persist-credentials: false
       - name: Setup Bundler and install the gems
