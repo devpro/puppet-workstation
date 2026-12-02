@@ -29,11 +29,12 @@ The packages of OpenVox, from apt or as an MSI, need root access or an administr
    ```bash
    gem install --user-install openvox -v '~> 8.0'
    bin="$(ruby -e 'puts Gem.bindir(Gem.user_dir)')"
-   echo "export PATH=\"$bin:\$HOME/.local/bin:\$PATH\"" >> ~/.profile
-   . ~/.profile
+   echo "export PATH=\"$bin:\$HOME/.local/bin:\$PATH\"" >> ~/.bashrc
+   . ~/.bashrc
    ```
 
    OpenVox 9 takes `-v '~> 9.0'`.
+   `~/.bashrc` and not `~/.profile`, because a shell that is not a login shell, such as the terminal of VS Code, does not read `~/.profile`.
 
 3. The dependencies, after a check of their sha256:
 

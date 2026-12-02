@@ -28,12 +28,13 @@ Then as the user, with Task from a release of [go-task/task](https://github.com/
 ```bash
 gem install --user-install bundler -v 4.1.1
 bin="$(ruby -e 'puts Gem.bindir(Gem.user_dir)')"
-echo "export PATH=\"$bin:\$HOME/.local/bin:\$PATH\"" >> ~/.profile
-. ~/.profile
+echo "export PATH=\"$bin:\$HOME/.local/bin:\$PATH\"" >> ~/.bashrc
+. ~/.bashrc
 ```
 
 The version of Bundler is the one under `BUNDLED WITH` in `Gemfile.lock`.
 The user gem bin folder and `~/.local/bin` come before `/usr/bin` on the `PATH`, so that `bundle`, `task` and the tools of Puppet run before the copies of apt.
+`~/.bashrc` and not `~/.profile`, because a shell that is not a login shell, such as the terminal of VS Code, does not read `~/.profile`.
 [Docker Engine](https://docs.docker.com/engine/install/ubuntu/) and [IstarCI](https://github.com/devpro/istarci) have their own installation.
 
 ## Windows
