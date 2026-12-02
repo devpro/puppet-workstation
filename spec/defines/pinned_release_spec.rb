@@ -59,6 +59,7 @@ describe 'workstation::pinned_release' do
         creates: nil,
         cleanup: false,
         download_options: ['--retry', '3', '--retry-all-errors'],
+        provider: 'curl',
       )
     end
 
@@ -101,6 +102,10 @@ describe 'workstation::pinned_release' do
     end
 
     it { is_expected.to contain_file("#{home}/.local/bin/helm.exe").with(source: "file:///#{extracted}", checksum_value: '1' * 64, mode: nil) }
+
+    it 'keeps the default provider of archive, which downloads with Ruby' do
+      is_expected.to contain_archive(archive).with_provider(nil)
+    end
   end
 
   context 'with a zip file on Linux' do

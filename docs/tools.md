@@ -8,6 +8,7 @@ A user of the module needs only [the install of the usage](usage.md#install).
 Tool              | Use
 ------------------|---------------------------------------------------
 git               | Clones the repository and the modules of the tests
+curl              | Downloads the archive of a release
 unzip             | Extracts the zip file of a release
 Ruby 3.2 or later | Runs OpenVox, the checks and the tests
 Bundler 4.1.1     | Installs the gems of `Gemfile.lock`
@@ -18,7 +19,7 @@ IstarCI           | Runs the CI on the machine before a push, optional
 apt is the only step with root access:
 
 ```bash
-sudo apt install git unzip ruby ruby-dev libffi-dev g++ make
+sudo apt install git curl unzip ruby ruby-dev libffi-dev g++ make
 ```
 
 `ruby-dev`, `libffi-dev`, `g++` and `make` build the native extensions of some gems.

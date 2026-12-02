@@ -44,6 +44,7 @@ A tool takes only a version that `workstation::checksums` knows, so that its sha
 Each run checks the archive, the binary of the cache and the binary of `~/.local/bin`.
 A file that differs is downloaded, extracted or copied again, so that a binary that changed on the disk is never installed or kept.
 On Linux, curl tries a failed download of an archive three more times, so that a single failure of the server does not stop the run.
+The module asks for the curl provider of puppet-archive on Linux, so that a machine without curl stops with a clear error, and not with the options of curl given to wget.
 
 ## Checks of each tool
 

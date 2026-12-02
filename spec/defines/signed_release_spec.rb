@@ -58,10 +58,10 @@ describe 'workstation::signed_release' do
                                             .that_requires('Exec[remove bundle trivy 0.76.2]')
     end
 
-    it 'retries each download with curl' do
+    it 'retries each download with curl, and with no other provider' do
       retry_options = ['--retry', '3', '--retry-all-errors']
-      is_expected.to contain_archive(archive).with_download_options(retry_options)
-      is_expected.to contain_archive(bundle).with_download_options(retry_options)
+      is_expected.to contain_archive(archive).with(download_options: retry_options, provider: 'curl')
+      is_expected.to contain_archive(bundle).with(download_options: retry_options, provider: 'curl')
     end
 
     it 'checks the signature with cosign, without a shell' do
@@ -76,6 +76,10 @@ describe 'workstation::signed_release' do
         unless: [check],
         creates: nil,
       ).that_requires(['Class[workstation::cosign]', "Archive[#{archive}]", "Archive[#{bundle}]"])
+    end
+
+    it 'keeps the TUF metadata of Sigstore in the cache of the user, and not in /tmp' do
+      is_expected.to contain_exec('verify trivy 0.76.2').with_environment(["TUF_ROOT=#{home}/.cache/workstation/sigstore"])
     end
 
     it 'extracts only after the check, when the extracted binary does not have the sha256 of the data' do
@@ -101,6 +105,11 @@ describe 'workstation::signed_release' do
     let(:home) { 'C:/Users/runner' }
 
     it { is_expected.to compile.with_all_deps }
+
+    it 'keeps the default provider of archive, which downloads with Ruby' do
+      is_expected.to contain_archive(archive).with_provider(nil)
+      is_expected.to contain_archive(bundle).with_provider(nil)
+    end
 
     it 'quotes each argument, because Windows takes the command as a string' do
       is_expected.to contain_exec('verify trivy 0.76.2').with_command(

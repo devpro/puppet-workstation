@@ -18,10 +18,10 @@ The packages of OpenVox, from apt or as an MSI, need root access or an administr
 
 ### Linux
 
-1. Ruby, the only step with root access, and unzip for the releases that are zip files, such as terraform:
+1. Ruby, the only step with root access, curl for the downloads, and unzip for the releases that are zip files, such as terraform:
 
    ```bash
-   sudo apt install ruby ruby-dev libffi-dev g++ make unzip
+   sudo apt install ruby ruby-dev libffi-dev g++ make curl unzip
    ```
 
 2. OpenVox, with the commands of the gems of the user and `~/.local/bin` first on the `PATH`:

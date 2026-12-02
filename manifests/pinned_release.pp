@@ -121,6 +121,11 @@ define workstation::pinned_release (
     # retries a download that fails on Linux, also on an HTTP status that curl does not see as temporary, such as the 618 of GitHub,
     # because a single failure of the server stops the install, and the Ruby download of archive on Windows ignores these options
     $download_options = ['--retry', '3', '--retry-all-errors']
+    # takes curl on Linux, so that a missing curl stops the run with the error of the provider, and not with wget, which does not know the options of curl
+    $provider = $windows ? {
+      true    => undef,
+      default => 'curl',
+    }
 
     file { [$release_dir, $version_dir, $extract_dir]:
       ensure => directory,
@@ -135,6 +140,7 @@ define workstation::pinned_release (
       checksum_verify  => true,
       cleanup          => false,
       download_options => $download_options,
+      provider         => $provider,
       require          => File[$version_dir],
     }
 
