@@ -20,6 +20,24 @@ describe WorkstationModules do
     end
   end
 
+  describe '#bump' do
+    let(:root) { Dir.mktmpdir('workstation-bump') }
+    let(:metadata) { File.join(root, 'metadata.json') }
+
+    after { FileUtils.rm_rf(root) }
+
+    it 'sets the next patch version, and keeps the rest of the file' do
+      File.write(metadata, %({\n  "name": "devpro-workstation",\n  "version": "1.2.9",\n  "dependencies": []\n}\n))
+      expect(modules.bump).to eq('1.2.10')
+      expect(File.read(metadata)).to eq(%({\n  "name": "devpro-workstation",\n  "version": "1.2.10",\n  "dependencies": []\n}\n))
+    end
+
+    it 'refuses a version that is not major.minor.patch' do
+      File.write(metadata, %({ "version": "1.2.0-rc1" }\n))
+      expect { modules.bump }.to raise_error(RuntimeError, %r{not major.minor.patch})
+    end
+  end
+
   describe '#verify' do
     let(:file) do
       Tempfile.create('module').tap do |io|

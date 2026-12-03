@@ -114,6 +114,7 @@ The CI runs the same checks on Windows Server 2025, without the tasks.
 
 `.github/workflows/pkg.yml` releases the version of `metadata.json` when a pull request goes to `main`, one time for each version.
 A pull request that changes the package gives a new version in `metadata.json`, else no release comes from it.
+`task dev:bump` sets the next patch version, and a new minor or major version is a change by hand.
 [The install](docs/usage.md#install) gives the check of its signature with cosign.
 
 ## Reference

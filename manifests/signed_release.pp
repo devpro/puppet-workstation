@@ -139,6 +139,11 @@ define workstation::signed_release (
   # retries a download that fails on Linux, also on an HTTP status that curl does not see as temporary, such as the 618 of GitHub,
   # because a single failure of the server stops the install, and the Ruby download of archive on Windows ignores these options
   $download_options = ['--retry', '3', '--retry-all-errors']
+  # takes curl on Linux, so that a missing curl stops the run with the error of the provider, and not with wget, which does not know the options of curl
+  $provider = $windows ? {
+    true    => undef,
+    default => 'curl',
+  }
 
   file { [$release_dir, $version_dir, $extract_dir]:
     ensure => directory,
@@ -153,6 +158,7 @@ define workstation::signed_release (
     checksum_verify  => true,
     cleanup          => false,
     download_options => $download_options,
+    provider         => $provider,
     require          => File[$version_dir],
   }
 
@@ -168,19 +174,23 @@ define workstation::signed_release (
     source           => "${url}${bundle_suffix}",
     cleanup          => false,
     download_options => $download_options,
+    provider         => $provider,
     require          => [File[$version_dir], Exec["remove bundle ${title} ${version}"]],
   }
 
   exec { "verify ${title} ${version}":
-    command => workstation::command([
+    command     => workstation::command([
       $workstation::cosign::path, 'verify-blob',
       '--bundle', $bundle_path,
       '--certificate-identity-regexp', $identity_regexp,
       '--certificate-oidc-issuer', $oidc_issuer,
       $archive_path,
     ]),
-    unless  => $extracted_check,
-    require => [Class['workstation::cosign'], Archive[$archive_path, $bundle_path]],
+    # keeps the TUF metadata of Sigstore in the cache of the user, because Puppet removes HOME from the environment of an exec,
+    # and cosign then uses /tmp/.sigstore, which another user of the machine can own or write
+    environment => ["TUF_ROOT=${cache_dir}/sigstore"],
+    unless      => $extracted_check,
+    require     => [Class['workstation::cosign'], Archive[$archive_path, $bundle_path]],
   }
 
   exec { "extract ${title} ${version}":

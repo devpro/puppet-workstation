@@ -27,6 +27,12 @@ tasks:
     cmds:
       - bundle exec rake modules:package
 
+  # pkg.yml releases a version of metadata.json only one time, so a change meant for release bumps first
+  dev:bump:
+    desc: Set the next patch version in metadata.json
+    cmds:
+      - bundle exec rake modules:bump
+
   lint:
     desc: Run puppet-lint and RuboCop
     cmds:
