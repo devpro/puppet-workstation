@@ -54,15 +54,19 @@ mkdir "%USERPROFILE%\.puppetlabs\etc\puppet"
 On Windows, the clone is a folder of Windows: with a folder of WSL, `\\wsl.localhost\...`, `puppet module list` shows the module, but Puppet does not load its facts, and the run fails on a `bin_dir` of `/.local/bin`.
 A copy of `.vendor/modules` of the clone of WSL in a folder of Windows works, and the copy is made again after each change.
 
-`task build` makes the same package as a release, in `pkg`, to test the install of a release before it exists, in a temporary `HOME`, and `USERPROFILE` on Windows:
+`task build` makes the same package as a release, in `pkg`, to test the install of a release before it exists, in a temporary `HOME`, and `USERPROFILE` on Windows.
+`WORKSTATION_SOURCE` then gives the clone to the install scripts, which take `modules.lock.yaml` and the package of the clone instead of the ones of the release:
 
 ```bash
-puppet module install --ignore-dependencies <clone>/pkg/devpro-workstation-<version>.tar.gz
+WORKSTATION_SOURCE=<clone> bash <clone>/scripts/install.sh
 ```
+
+In the Command Prompt, `set WORKSTATION_SOURCE=<clone>` comes first, then `ruby <clone>\scripts\install.rb`.
+`task windows` also runs the script on Windows, piped into `ruby` as the line of the usage does.
 
 ## Dependencies
 
-A new module of the Forge goes in `metadata.json`, `.fixtures.yml` and `modules.lock.yaml`, with the sha256 of its archive, and in [the install of the usage](docs/usage.md#install), which `spec/unit/usage_doc_spec.rb` checks.
+A new module of the Forge goes in `metadata.json`, `.fixtures.yml` and `modules.lock.yaml`, with the sha256 of its archive, and the install script reads them from `modules.lock.yaml` of the tag of the release.
 The sha256 of the archive that `https://forgeapi.puppet.com/v3/files/<owner>-<name>-<version>.tar.gz` gives must be the `file_sha256` of `https://forgeapi.puppet.com/v3/releases/<owner>-<name>-<version>`.
 
 ## Releases of the tools
@@ -114,8 +118,9 @@ The CI runs the same checks on Windows Server 2025, without the tasks.
 
 `.github/workflows/pkg.yml` releases the version of `metadata.json` when a pull request goes to `main`, one time for each version.
 A pull request that changes the package gives a new version in `metadata.json`, else no release comes from it.
-`task dev:bump` sets the next patch version, and a new minor or major version is a change by hand.
-[The install](docs/usage.md#install) gives the check of its signature with cosign.
+`task dev:bump` sets the next patch version in `metadata.json`, in the two install scripts and in their lines in the README and the usage, so that the script of a tag installs the package of the same tag.
+A new minor or major version is a change by hand of the same lines, which `spec/unit/install_line_spec.rb` checks.
+[The install](docs/usage.md#modules) gives the checks of the script.
 
 ## Reference
 

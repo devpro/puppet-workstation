@@ -7,10 +7,10 @@ The module installs the tools of a workstation as the user, without root access,
 Each system installs, one time and as the user:
 
 Component                            | Source           | Check
--------------------------------------|------------------|----------------------------------
+-------------------------------------|------------------|---------------------------------------------------------
 OpenVox 8                            | RubyGems         | None
 puppet-archive and puppetlabs-stdlib | The Forge        | The sha256 of `modules.lock.yaml`
-devpro-workstation                   | A GitHub release | Its signature, with cosign
+devpro-workstation                   | A GitHub release | The sha256 of the release, and its signature with cosign
 
 OpenVox 9, and Puppet Enterprise with Puppet 8, also run the module.
 The module is not on the Forge, and each [release](https://github.com/devpro/puppet-workstation/releases) gives its package.
@@ -35,43 +35,6 @@ The packages of OpenVox, from apt or as an MSI, need root access or an administr
 
    OpenVox 9 takes `-v '~> 9.0'`.
    `~/.bashrc` and not `~/.profile`, because a shell that is not a login shell, such as the terminal of VS Code, does not read `~/.profile`.
-
-3. The dependencies, after a check of their sha256:
-
-   ```bash
-   curl -fsSLO https://forgeapi.puppet.com/v3/files/puppet-archive-9.0.0.tar.gz
-   curl -fsSLO https://forgeapi.puppet.com/v3/files/puppetlabs-stdlib-10.2.0.tar.gz
-   echo "7c43711a76cbb2cb96a00a377ab4956e589c03aabca179cf0c419bf270cf3315  puppet-archive-9.0.0.tar.gz" | sha256sum -c -
-   echo "97eb4fbe0df81b38f51956840fa7cc78a7b7205ac3801bf3be25cf80a6743907  puppetlabs-stdlib-10.2.0.tar.gz" | sha256sum -c -
-   puppet module install --ignore-dependencies puppet-archive-9.0.0.tar.gz
-   puppet module install --ignore-dependencies puppetlabs-stdlib-10.2.0.tar.gz
-   ```
-
-4. The package of the latest release, and its Sigstore bundle:
-
-   ```bash
-   version=$(curl -fsSL https://api.github.com/repos/devpro/puppet-workstation/releases/latest | sed -n 's/.*"tag_name": *"v\([^"]*\)".*/\1/p')
-   package="devpro-workstation-${version}.tar.gz"
-   curl -fsSLO "https://github.com/devpro/puppet-workstation/releases/download/v${version}/${package}"
-   curl -fsSLO "https://github.com/devpro/puppet-workstation/releases/download/v${version}/${package}.sigstore.json"
-   ```
-
-5. The check of the package with [cosign](https://github.com/sigstore/cosign/releases), as Puppet does not check it:
-
-   ```bash
-   cosign verify-blob-attestation --bundle "${package}.sigstore.json" --type slsaprovenance1 \
-     --certificate-identity-regexp '^https://github\.com/devpro/github-workflow-parts/\.github/workflows/reusable-puppet-publication\.yml@' \
-     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-     --certificate-github-workflow-repository devpro/puppet-workstation \
-     --certificate-github-workflow-ref refs/heads/main \
-     "${package}"
-   ```
-
-6. The module:
-
-   ```bash
-   puppet module install --ignore-dependencies "${package}"
-   ```
 
 ### Windows
 
@@ -109,49 +72,37 @@ Each step is in the Command Prompt.
 
    The window adds it to `Path` and moves it up to the first place.
 
-4. The dependencies, after a check of their sha256, as `find` fails when certutil gives another sha256:
-
-   ```bat
-   curl -fsSLO https://forgeapi.puppet.com/v3/files/puppet-archive-9.0.0.tar.gz
-   curl -fsSLO https://forgeapi.puppet.com/v3/files/puppetlabs-stdlib-10.2.0.tar.gz
-   certutil -hashfile puppet-archive-9.0.0.tar.gz SHA256 | find "7c43711a76cbb2cb96a00a377ab4956e589c03aabca179cf0c419bf270cf3315"
-   certutil -hashfile puppetlabs-stdlib-10.2.0.tar.gz SHA256 | find "97eb4fbe0df81b38f51956840fa7cc78a7b7205ac3801bf3be25cf80a6743907"
-   puppet module install --ignore-dependencies puppet-archive-9.0.0.tar.gz
-   puppet module install --ignore-dependencies puppetlabs-stdlib-10.2.0.tar.gz
-   ```
-
-5. The package of the latest release, and its Sigstore bundle, with the tag `v<version>` from the address that GitHub gives for `releases/latest`:
-
-   ```bat
-   for /f %t in ('curl -fsSLo NUL -w "%{url_effective}" https://github.com/devpro/puppet-workstation/releases/latest') do set tag=%~nxt
-   set version=%tag:~1%
-   set package=devpro-workstation-%version%.tar.gz
-   curl -fsSLO https://github.com/devpro/puppet-workstation/releases/download/%tag%/%package%
-   curl -fsSLO https://github.com/devpro/puppet-workstation/releases/download/%tag%/%package%.sigstore.json
-   ```
-
-6. The check of the package with [cosign](https://github.com/sigstore/cosign/releases):
-
-   ```bat
-   cosign verify-blob-attestation --bundle %package%.sigstore.json --type slsaprovenance1 ^
-     --certificate-identity-regexp "^https://github\.com/devpro/github-workflow-parts/\.github/workflows/reusable-puppet-publication\.yml@" ^
-     --certificate-oidc-issuer https://token.actions.githubusercontent.com ^
-     --certificate-github-workflow-repository devpro/puppet-workstation ^
-     --certificate-github-workflow-ref refs/heads/main ^
-     %package%
-   ```
-
-7. The module:
-
-   ```bat
-   puppet module install --ignore-dependencies %package%
-   ```
-
 ### Windows with WSL
 
 WSL and Windows are two systems: the steps of Linux in WSL, and the steps of Windows on Windows.
 Each has its own Ruby, gems, modules, data and tools.
 On Windows, a data file in WSL has its path for Windows, `\\wsl.localhost\<distribution>\...`.
+
+### Modules
+
+On each system, the script of the release installs the three modules.
+On Linux, with bash:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/devpro/puppet-workstation/v0.1.2/scripts/install.sh | bash
+```
+
+On Windows, in the Command Prompt, with the Ruby of OpenVox:
+
+```bat
+curl -fsSL https://raw.githubusercontent.com/devpro/puppet-workstation/v0.1.2/scripts/install.rb | ruby
+```
+
+The tag in the address gives the version of the module, and the script of this tag:
+
+1. Downloads puppet-archive and puppetlabs-stdlib from the Forge, and checks the sha256 that `modules.lock.yaml` of the tag gives.
+2. Downloads the package of the release, and checks the sha256 of the release.
+3. Checks the signature of the package with [cosign](https://github.com/sigstore/cosign), when cosign is on the `PATH`.
+   The first run of Puppet installs cosign, so the script checks the signature of each update.
+4. Installs each module with `puppet module install --force`, so that the same line also updates.
+
+A module that fails a check stops the script before Puppet reads it.
+`install.sh` runs the `puppet` of the `PATH`, and `install.rb` the `puppet` of the gem `openvox` of its Ruby, else the `puppet` of the `PATH`.
 
 ### Check
 
@@ -228,13 +179,26 @@ OpenVox, to the newest version 8:
 gem install --user-install openvox -v '~> 8.0'
 ```
 
-The module, to the latest release, with the steps 4 to 6 of Linux, or 5 to 7 of Windows, after:
+The modules, to a newer release, with [the line of the modules](#modules) and the tag of that release, for example on Linux:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/devpro/puppet-workstation/v<version>/scripts/install.sh | bash
+```
+
+The script replaces each module with `--force`, also a dependency that the new `modules.lock.yaml` changes, so no uninstall comes before it.
+A dependency that the new `modules.lock.yaml` no longer gives stays, and `puppet module uninstall` removes it.
+
+## Uninstall
+
+The modules, the module first, as `puppet module uninstall` refuses a module that another one needs:
 
 ```bash
 puppet module uninstall devpro-workstation
+puppet module uninstall puppet-archive
+puppet module uninstall puppetlabs-stdlib
 ```
 
-When `modules.lock.yaml` of the new release changes a dependency, `puppet module uninstall` of that dependency comes after the module, then step 3 of Linux, or 4 of Windows, again.
+The tools that Puppet installed stay, in `~/.local/bin` and their downloads in `~/.cache/workstation`, `%USERPROFILE%\.local\bin` and `%USERPROFILE%\.cache\workstation` on Windows, and a removal of these folders removes them.
 
 ## Later
 

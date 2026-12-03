@@ -1,6 +1,6 @@
 {
   "name": "devpro-workstation",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "author": "devpro",
   "summary": "Installs and upgrades the tools of a workstation, with roles and profiles",
   "license": "MIT",

@@ -5,6 +5,7 @@
 # so that Bundler, Puppet and the tools it installs write nothing in the profile of the user.
 # Task comes from its release, after a check of its sha256, so that Windows needs no installation of Task.
 # The check refuses to start when an msys2 package of a gem is missing, because RubyInstaller would install it with pacman, out of the folder.
+# It also installs the package of the clone with scripts/install.rb, as a release does.
 # After each step, it checks that the profile, the Ruby installation and C:\ProgramData are as they were.
 # It then changes binaries in the cache and in the folder of the tools, and checks that the fact marks them, and that a run replaces them.
 #
@@ -121,6 +122,9 @@ win bundle --version | sed 's/^/bundler /'
 win task --version
 
 step "task install" win task install
+# pipes the script into ruby in the Command Prompt, as the line of docs/usage.md does, with the package of the clone instead of a release
+step "install.rb, from the package of the clone" expect '^devpro-workstation [0-9.]+ is installed' "task build && set WORKSTATION_SOURCE=.&& type scripts\\install.rb | bundle exec ruby"
+step "install.rb again, as an update" expect '^devpro-workstation [0-9.]+ is installed' "set WORKSTATION_SOURCE=.&& type scripts\\install.rb | bundle exec ruby"
 step "task test" win task test
 step "task noop" refuse '^(Error|Warning):' task noop
 step "task apply" refuse '^(Error|Warning):' task apply
