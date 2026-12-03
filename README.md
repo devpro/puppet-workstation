@@ -21,13 +21,21 @@ Each role also installs cosign.
 
 ## Installation
 
-The module needs OpenVox 8 or 9, or Puppet Enterprise, and installs from the package of a [release](https://github.com/devpro/puppet-workstation/releases), as it is not (yet) on the Forge:
+The module needs OpenVox 8 or 9, or Puppet Enterprise, and installs from the package of a [release](https://github.com/devpro/puppet-workstation/releases), as it is not (yet) on the Forge.
+The script of the release installs the module and its dependencies, after a check of each one, and the same line updates them.
+On Linux:
 
 ```bash
-puppet module install --ignore-dependencies devpro-workstation-<version>.tar.gz
+curl -fsSL https://raw.githubusercontent.com/devpro/puppet-workstation/v0.1.2/scripts/install.sh | bash
 ```
 
-[The usage](docs/usage.md#install) gives each step, on Linux and on Windows: OpenVox, the dependencies with their sha256, and the check of the package with cosign.
+On Windows, in the Command Prompt:
+
+```bat
+curl -fsSL https://raw.githubusercontent.com/devpro/puppet-workstation/v0.1.2/scripts/install.rb | ruby
+```
+
+[The usage](docs/usage.md#install) gives each step, on Linux and on Windows: Ruby, OpenVox, and the checks of the script.
 
 ## Quick start
 

@@ -26,10 +26,32 @@ describe WorkstationModules do
 
     after { FileUtils.rm_rf(root) }
 
-    it 'sets the next patch version, and keeps the rest of the file' do
+    # writes each file that names the release
+    before do
       File.write(metadata, %({\n  "name": "devpro-workstation",\n  "version": "1.2.9",\n  "dependencies": []\n}\n))
+      FileUtils.mkdir_p([File.join(root, 'scripts'), File.join(root, 'docs')])
+      File.write(File.join(root, 'scripts', 'install.rb'), "class WorkstationInstall\n  VERSION = '1.2.9'\nend\n")
+      File.write(File.join(root, 'scripts', 'install.sh'), "set -e\nversion=1.2.9\n")
+      %w[README.md docs/usage.md].each { |path| File.write(File.join(root, path), docs('1.2.9')) }
+    end
+
+    def docs(version)
+      "# Install\n\ncurl https://raw.githubusercontent.com/devpro/puppet-workstation/v#{version}/scripts/install.sh | bash\n" \
+        "curl https://raw.githubusercontent.com/devpro/puppet-workstation/v#{version}/scripts/install.rb | ruby\n"
+    end
+
+    it 'sets the next patch version in metadata.json, the install script and the docs, and keeps the rest of each file' do
       expect(modules.bump).to eq('1.2.10')
       expect(File.read(metadata)).to eq(%({\n  "name": "devpro-workstation",\n  "version": "1.2.10",\n  "dependencies": []\n}\n))
+      expect(File.read(File.join(root, 'scripts', 'install.rb'))).to eq("class WorkstationInstall\n  VERSION = '1.2.10'\nend\n")
+      expect(File.read(File.join(root, 'scripts', 'install.sh'))).to eq("set -e\nversion=1.2.10\n")
+      %w[README.md docs/usage.md].each { |path| expect(File.read(File.join(root, path))).to eq(docs('1.2.10')) }
+    end
+
+    it 'changes no file when one file does not name the version one time' do
+      File.write(File.join(root, 'docs', 'usage.md'), "# Install\n")
+      expect { modules.bump }.to raise_error(RuntimeError, %r{docs/usage.md has /v1.2.9/scripts/install.sh 0 times})
+      expect(File.read(metadata)).to include('"version": "1.2.9"')
     end
 
     it 'refuses a version that is not major.minor.patch' do

@@ -29,7 +29,7 @@ tasks:
 
   # pkg.yml releases a version of metadata.json only one time, so a change meant for release bumps first
   dev:bump:
-    desc: Set the next patch version in metadata.json
+    desc: Set the next patch version in metadata.json, the install script and its line in the docs
     cmds:
       - bundle exec rake modules:bump
 
