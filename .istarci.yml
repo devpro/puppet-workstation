@@ -2,8 +2,8 @@ runner:
   images:
     quality: ghcr.io/devpro/ubuntu-ruby:latest
     "acceptance*": ghcr.io/devpro/ubuntu-ruby:latest
-  # starts the container of Beaker through the Docker daemon of the machine, without privileges and without systemd, as spec/acceptance/nodesets says
-  docker: ["acceptance*"]
+  # starts the container of Beaker through a Docker daemon of its own, without privileges and without systemd, as spec/acceptance/nodesets says
+  isolatedDocker: ["acceptance*"]
   sonarqube:
     gate: true
     profile: Sonar way comprehensive
